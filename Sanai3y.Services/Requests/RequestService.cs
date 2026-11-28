@@ -149,13 +149,14 @@ public class RequestService : IRequestService
     }
 
 
-    public async Task<RequestDetailsDto> GetDetailsAsync(int id, string? userId)
+   public async Task<RequestDetailsDto> GetDetailsAsync(int id, string userId)
     {
         var request = await _db.JobRequests
             .Include(r => r.Customer)
             .Include(r => r.Profession)
             .Include(r => r.District)
             .Include(r => r.Photos)
+            .Include(r => r.Quotes)
             .Include(r => r.AcceptedQuote).ThenInclude(q => q!.Worker).ThenInclude(w => w.User)
             .FirstOrDefaultAsync(r => r.Id == id);
 
@@ -163,6 +164,29 @@ public class RequestService : IRequestService
             throw new BusinessException("Request not found.");
 
         var acceptedWorker = request.AcceptedQuote?.Worker.User;
+
+        var isCustomer = userId == request.CustomerId;
+        var isAcceptedWorker = acceptedWorker != null && userId == acceptedWorker.Id;
+        var hasQuoted = request.Quotes.Any(q => q.WorkerId == userId);
+
+        var viewer = await _db.Users
+            .AsNoTracking()
+            .Include(u => u.WorkerProfile).ThenInclude(wp => wp!.Professions)
+            .Include(u => u.WorkerProfile).ThenInclude(wp => wp!.Districts)
+            .FirstOrDefaultAsync(u => u.Id == userId);
+
+        var isAdmin = viewer?.Role == UserRole.Admin;
+
+        var isMatchingWorker = viewer?.WorkerProfile != null
+            && viewer.WorkerProfile.CanWork()
+            && request.IsOpen(DateTime.UtcNow)
+            && viewer.WorkerProfile.Professions.Any(p => p.ProfessionId == request.ProfessionId)
+            && viewer.WorkerProfile.Districts.Any(d => d.DistrictId == request.DistrictId);
+
+        if (!isCustomer && !isAcceptedWorker && !hasQuoted && !isAdmin && !isMatchingWorker)
+            throw new BusinessException("You are not allowed to view this request.");
+
+        var isParticipantOrAdmin = isCustomer || isAcceptedWorker || hasQuoted || isAdmin;
 
         var dto = new RequestDetailsDto
         {
@@ -173,17 +197,15 @@ public class RequestService : IRequestService
             Status = request.Status.ToString(),
             CreatedAt = request.CreatedAt,
             ExpiresAt = request.ExpiresAt,
-            CompletedAt = request.CompletedAt,
-            CancelReason = request.CancelReason,
+            CompletedAt = isParticipantOrAdmin ? request.CompletedAt : null,
+            CancelReason = isParticipantOrAdmin ? request.CancelReason : null,
             PhotoUrls = request.Photos.Select(p => p.Url).ToList(),
             CustomerName = request.Customer.FullName,
-            WorkerName = acceptedWorker?.FullName
+            WorkerName = isParticipantOrAdmin ? acceptedWorker?.FullName : null
         };
 
         var agreedOrCompleted = request.Status == RequestStatus.Agreed
                              || request.Status == RequestStatus.Completed;
-        var isCustomer = userId != null && userId == request.CustomerId;
-        var isAcceptedWorker = userId != null && acceptedWorker != null && userId == acceptedWorker.Id;
 
         if (agreedOrCompleted && (isCustomer || isAcceptedWorker))
         {
