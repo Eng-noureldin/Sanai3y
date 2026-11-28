@@ -6,16 +6,21 @@ using Sanai3y.Data.Enums;
 using Sanai3y.Services.common;
 using Sanai3y.Services.Common;
 using Sanai3y.Services.Dtos.Workers;
+using Sanai3y.Services.Files;
 
 namespace Sanai3y.Services.Workers;
 
 public class WorkerService : IWorkerService
 {
     private readonly AppDbContext _context;
+    private readonly IFileService _fileService;
 
-    public WorkerService(AppDbContext context)
+    public WorkerService(
+        AppDbContext context,
+        IFileService fileService)
     {
         _context = context;
+        _fileService = fileService;
     }
 
     public async Task<PagedResult<WorkerListItemDto>> GetWorkersAsync(
@@ -179,9 +184,7 @@ public class WorkerService : IWorkerService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<bool> UpdateProfileAsync(
-        string workerId,
-        UpdateWorkerProfileDto dto)
+    public async Task<bool> UpdateProfileAsync(string workerId, UpdateWorkerProfileDto dto)
     {
         var worker = await _context.WorkerProfiles
             .Include(w => w.User)
@@ -189,77 +192,87 @@ public class WorkerService : IWorkerService
             .Include(w => w.Professions)
             .FirstOrDefaultAsync(w => w.UserId == workerId);
 
-        if (worker == null)
-            return false;
+        if (worker is null || worker.User.IsBlocked)
+            throw new BusinessException("Worker profile not found.");
 
-        worker.User.FullName = dto.FullName;
+        if (string.IsNullOrWhiteSpace(dto.FullName))
+            throw new BusinessException("Full name is required.");
+
+        var cityExists = await _context.Cities
+            .AnyAsync(c => c.Id == dto.CityId && c.IsActive);
+
+        if (!cityExists)
+            throw new BusinessException("Selected city does not exist or is inactive.");
+
+        var districtIds = dto.DistrictIds.Distinct().ToList();
+        var validDistrictCount = await _context.Districts
+            .CountAsync(d => districtIds.Contains(d.Id) && d.CityId == dto.CityId && d.IsActive);
+
+        if (validDistrictCount != districtIds.Count)
+            throw new BusinessException("One or more selected districts are invalid or inactive.");
+
+        var professionIds = dto.ProfessionIds.Distinct().ToList();
+        var validProfessionCount = await _context.Professions
+            .CountAsync(p => professionIds.Contains(p.Id) && p.IsActive);
+
+        if (validProfessionCount != professionIds.Count)
+            throw new BusinessException("One or more selected professions are invalid or inactive.");
+
+        worker.User.FullName = dto.FullName.Trim();
+        worker.CityId = dto.CityId;
         worker.Bio = dto.Bio;
         worker.ExperienceYears = dto.ExperienceYears;
-        worker.CityId = dto.CityId;
         worker.IsAvailable = dto.IsAvailable;
 
         if (dto.PhotoUrl != null)
             worker.PhotoUrl = dto.PhotoUrl;
 
-        var cityExists = await _context.Cities
-            .AnyAsync(c =>
-                c.Id == dto.CityId &&
-                c.IsActive);
+        // Diff-based update to avoid duplicate key exceptions on SaveChanges
+        var districtsToRemove = worker.Districts.Where(d => !districtIds.Contains(d.DistrictId)).ToList();
+        _context.WorkerDistricts.RemoveRange(districtsToRemove);
 
-        if (!cityExists)
-            throw new BusinessException("Invalid city.");
-
-        var districtsAreValid = await _context.Districts
-            .Where(d => dto.DistrictIds.Contains(d.Id))
-            .AllAsync(d =>
-                d.IsActive &&
-                d.CityId == dto.CityId);
-
-        var districtCount = await _context.Districts
-            .CountAsync(d => dto.DistrictIds.Contains(d.Id));
-
-        if (!districtsAreValid ||
-            districtCount != dto.DistrictIds.Distinct().Count())
+        var existingDistrictIds = worker.Districts.Select(d => d.DistrictId).ToHashSet();
+        foreach (var id in districtIds.Where(id => !existingDistrictIds.Contains(id)))
         {
-            throw new BusinessException("Invalid districts.");
+            worker.Districts.Add(new WorkerDistrict { WorkerId = workerId, DistrictId = id });
         }
 
-        var professionsAreValid = await _context.Professions
-            .Where(p => dto.ProfessionIds.Contains(p.Id))
-            .AllAsync(p => p.IsActive);
+        var professionsToRemove = worker.Professions.Where(p => !professionIds.Contains(p.ProfessionId)).ToList();
+        _context.WorkerProfessions.RemoveRange(professionsToRemove);
 
-        var professionCount = await _context.Professions
-            .CountAsync(p => dto.ProfessionIds.Contains(p.Id));
-
-        if (!professionsAreValid ||
-            professionCount != dto.ProfessionIds.Distinct().Count())
+        var existingProfessionIds = worker.Professions.Select(p => p.ProfessionId).ToHashSet();
+        foreach (var id in professionIds.Where(id => !existingProfessionIds.Contains(id)))
         {
-            throw new BusinessException("Invalid professions.");
+            worker.Professions.Add(new WorkerProfession { WorkerId = workerId, ProfessionId = id });
         }
-
-        _context.WorkerDistricts.RemoveRange(worker.Districts);
-        _context.WorkerProfessions.RemoveRange(worker.Professions);
-
-        worker.Districts = dto.DistrictIds
-            .Distinct()
-            .Select(id => new WorkerDistrict
-            {
-                WorkerId = workerId,
-                DistrictId = id
-            })
-            .ToList();
-
-        worker.Professions = dto.ProfessionIds
-            .Distinct()
-            .Select(id => new WorkerProfession
-            {
-                WorkerId = workerId,
-                ProfessionId = id
-            })
-            .ToList();
 
         await _context.SaveChangesAsync();
-
         return true;
+    }
+    public async Task UploadVerificationAsync(
+        string workerId,
+        WorkerVerificationDto dto)
+    {
+        var worker = await _context.WorkerProfiles
+            .Include(w => w.User)
+            .FirstOrDefaultAsync(w => w.UserId == workerId);
+
+        if (worker is null || worker.User.IsBlocked)
+            throw new BusinessException("Worker profile not found.");
+
+        var idPhotoPath = await _fileService.SaveImageAsync(
+            dto.IdPhoto,
+            isPrivate: true);
+
+        var selfiePath = await _fileService.SaveImageAsync(
+            dto.Selfie,
+            isPrivate: true);
+
+        worker.IdPhotoPath = idPhotoPath;
+        worker.SelfiePath = selfiePath;
+        worker.VerificationStatus = VerificationStatus.Pending;
+        worker.RejectReason = null;
+
+        await _context.SaveChangesAsync();
     }
 }
