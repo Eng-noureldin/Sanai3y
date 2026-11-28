@@ -62,12 +62,12 @@ public class JobRequestsController : ControllerBase
     }
 
     [HttpPost("{id:int}/cancel")]
-    public async Task<IActionResult> Cancel(int id, [FromQuery] string? reason)
+    public async Task<IActionResult> Cancel(int id, [FromBody] CancelRequestDto? dto)
     {
         var userId = GetUserId();
         if (userId is null) return Unauthorized();
 
-        await _requestService.CancelAsync(id, userId, reason);
+        await _requestService.CancelAsync(id, userId, dto?.Reason);
         return NoContent();
     }
 
