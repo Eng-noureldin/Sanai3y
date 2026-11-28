@@ -40,47 +40,65 @@ public class RequestService : IRequestService
             CustomerId = customerId,
             ProfessionId = dto.ProfessionId,
             DistrictId = dto.DistrictId,
-            Description = dto.Description,
+            Description = dto.Description.Trim(),
             Status = RequestStatus.Open,
             CreatedAt = now,
             ExpiresAt = now.AddDays(7)
         };
 
-        if (dto.Photos != null)
+        var savedUrls = new List<string>();
+        try
         {
-            foreach (var file in dto.Photos)
+            if (dto.Photos != null)
             {
-                var url = await _fileService.SaveImageAsync(file, false);
-                request.Photos.Add(new RequestPhoto { Url = url });
+                foreach (var file in dto.Photos)
+                {
+                    var url = await _fileService.SaveImageAsync(file, false);
+                    savedUrls.Add(url);
+                    request.Photos.Add(new RequestPhoto { Url = url });
+                }
             }
+
+            _db.JobRequests.Add(request);
+
+            // PRO-05 / D6: Only notify Approved, unblocked, and Available workers
+            var workerIds = await _db.WorkerProfiles
+                .Where(w => w.VerificationStatus == VerificationStatus.Approved
+                         && !w.User.IsBlocked
+                         && w.IsAvailable
+                         && w.Professions.Any(p => p.ProfessionId == dto.ProfessionId)
+                         && w.Districts.Any(d => d.DistrictId == dto.DistrictId))
+                .Select(w => w.UserId)
+                .ToListAsync();
+
+            var notifications = workerIds.Select(id => new Notification
+            {
+                UserId = id,
+                Text = "New job request in your area",
+                Link = $"/requests/{request.Id}",
+                IsRead = false,
+                CreatedAt = now
+            });
+
+            _db.Notifications.AddRange(notifications);
+
+            // Single SaveChangesAsync ensures atomicity for request + notifications
+            await _db.SaveChangesAsync();
+            return request.Id;
         }
-
-        _db.JobRequests.Add(request);
-        await _db.SaveChangesAsync();
-
-        var workerIds = await _db.WorkerProfiles
-            .Where(w => w.VerificationStatus == VerificationStatus.Approved
-                     && !w.User.IsBlocked
-                     && w.Professions.Any(p => p.ProfessionId == dto.ProfessionId)
-                     && w.Districts.Any(d => d.DistrictId == dto.DistrictId))
-            .Select(w => w.UserId)
-            .ToListAsync();
-
-        var notifications = workerIds.Select(id => new Notification
+        catch
         {
-            UserId = id,
-            Text = "New job request in your area",
-            Link = $"/requests/{request.Id}"
-        });
-        _db.Notifications.AddRange(notifications);
-        await _db.SaveChangesAsync();
-
-        return request.Id;
+            foreach (var url in savedUrls)
+                await _fileService.DeleteAsync(url, false);
+            throw;
+        }
     }
+
     public async Task<List<RequestListItemDto>> GetMyRequestsAsync(string customerId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 50);
+        var now = DateTime.UtcNow;
 
         return await _db.JobRequests
             .Where(r => r.CustomerId == customerId)
@@ -93,7 +111,9 @@ public class RequestService : IRequestService
                 Description = r.Description,
                 ProfessionName = r.Profession.Name,
                 DistrictName = r.District.Name,
-                Status = r.Status.ToString(),
+                Status = (r.Status == RequestStatus.Open && r.ExpiresAt <= now)
+                    ? RequestStatus.Expired.ToString()
+                    : r.Status.ToString(),
                 QuotesCount = r.Quotes.Count,
                 CreatedAt = r.CreatedAt,
                 ExpiresAt = r.ExpiresAt
@@ -106,13 +126,17 @@ public class RequestService : IRequestService
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 50);
 
-        var worker = await _db.WorkerProfiles
-            .Include(w => w.User)
-            .Include(w => w.Professions)
-            .Include(w => w.Districts)
-            .FirstOrDefaultAsync(w => w.UserId == workerId);
+        var workerState = await _db.WorkerProfiles
+            .AsNoTracking()
+            .Where(w => w.UserId == workerId)
+            .Select(w => new
+            {
+                w.VerificationStatus,
+                w.User.IsBlocked
+            })
+            .FirstOrDefaultAsync();
 
-        if (worker == null || !worker.CanWork())
+        if (workerState == null || workerState.VerificationStatus != VerificationStatus.Approved || workerState.IsBlocked)
             throw new BusinessException("Your account is not approved to view requests.");
 
         var professionIds = await _db.WorkerProfessions
@@ -124,6 +148,7 @@ public class RequestService : IRequestService
             .Where(wd => wd.WorkerId == workerId && wd.District.IsActive)
             .Select(wd => wd.DistrictId)
             .ToListAsync();
+
         var now = DateTime.UtcNow;
 
         return await _db.JobRequests
@@ -148,8 +173,7 @@ public class RequestService : IRequestService
             .ToListAsync();
     }
 
-
-   public async Task<RequestDetailsDto> GetDetailsAsync(int id, string userId)
+    public async Task<RequestDetailsDto> GetDetailsAsync(int id, string userId)
     {
         var request = await _db.JobRequests
             .Include(r => r.Customer)
@@ -177,9 +201,10 @@ public class RequestService : IRequestService
 
         var isAdmin = viewer?.Role == UserRole.Admin;
 
+        var now = DateTime.UtcNow;
         var isMatchingWorker = viewer?.WorkerProfile != null
             && viewer.WorkerProfile.CanWork()
-            && request.IsOpen(DateTime.UtcNow)
+            && request.IsOpen(now)
             && viewer.WorkerProfile.Professions.Any(p => p.ProfessionId == request.ProfessionId)
             && viewer.WorkerProfile.Districts.Any(d => d.DistrictId == request.DistrictId);
 
@@ -187,6 +212,9 @@ public class RequestService : IRequestService
             throw new BusinessException("You are not allowed to view this request.");
 
         var isParticipantOrAdmin = isCustomer || isAcceptedWorker || hasQuoted || isAdmin;
+        var effectiveStatus = (request.Status == RequestStatus.Open && request.ExpiresAt <= now)
+            ? RequestStatus.Expired.ToString()
+            : request.Status.ToString();
 
         var dto = new RequestDetailsDto
         {
@@ -194,7 +222,7 @@ public class RequestService : IRequestService
             Description = request.Description,
             ProfessionName = request.Profession.Name,
             DistrictName = request.District.Name,
-            Status = request.Status.ToString(),
+            Status = effectiveStatus,
             CreatedAt = request.CreatedAt,
             ExpiresAt = request.ExpiresAt,
             CompletedAt = isParticipantOrAdmin ? request.CompletedAt : null,
@@ -215,6 +243,7 @@ public class RequestService : IRequestService
 
         return dto;
     }
+
     public async Task CancelAsync(int id, string userId, string? reason)
     {
         var request = await _db.JobRequests
@@ -225,9 +254,13 @@ public class RequestService : IRequestService
             throw new BusinessException("Request not found.");
 
         var isCustomer = request.CustomerId == userId;
+        var now = DateTime.UtcNow;
 
         if (request.Status == RequestStatus.Open)
         {
+            if (request.ExpiresAt <= now)
+                throw new BusinessException("This request has expired.");
+
             if (!isCustomer)
                 throw new BusinessException("Only the request owner can cancel an open request.");
         }
@@ -241,6 +274,25 @@ public class RequestService : IRequestService
 
             if (string.IsNullOrWhiteSpace(reason))
                 throw new BusinessException("A cancellation reason is required.");
+
+            // D3: Close the accepted quote and notify the other party
+            if (request.AcceptedQuote != null)
+            {
+                request.AcceptedQuote.Status = QuoteStatus.Withdrawn;
+
+                var notifyUserId = isCustomer
+                    ? request.AcceptedQuote.WorkerId
+                    : request.CustomerId;
+
+                _db.Notifications.Add(new Notification
+                {
+                    UserId = notifyUserId,
+                    Text = "An agreed job request was cancelled.",
+                    Link = $"/requests/{request.Id}",
+                    IsRead = false,
+                    CreatedAt = now
+                });
+            }
         }
         else
         {
@@ -248,7 +300,7 @@ public class RequestService : IRequestService
         }
 
         request.Status = RequestStatus.Cancelled;
-        request.CancelReason = reason;
+        request.CancelReason = reason?.Trim();
 
         try
         {
@@ -260,11 +312,10 @@ public class RequestService : IRequestService
         }
     }
 
-
     public async Task CompleteAsync(int id, string customerId)
     {
         var request = await _db.JobRequests
-            .Include(r => r.AcceptedQuote).ThenInclude(q => q!.Worker)
+            .Include(r => r.AcceptedQuote)
             .FirstOrDefaultAsync(r => r.Id == id);
 
         if (request == null)
@@ -276,15 +327,35 @@ public class RequestService : IRequestService
         if (request.Status != RequestStatus.Agreed)
             throw new BusinessException("Only an agreed request can be completed.");
 
+        var now = DateTime.UtcNow;
         request.Status = RequestStatus.Completed;
-        request.CompletedAt = DateTime.UtcNow;
+        request.CompletedAt = now;
 
         if (request.AcceptedQuote != null)
-            request.AcceptedQuote.Worker.CompletedJobsCount++;
+        {
+            _db.Notifications.Add(new Notification
+            {
+                UserId = request.AcceptedQuote.WorkerId,
+                Text = "Your job was marked as completed by the customer.",
+                Link = $"/requests/{request.Id}",
+                IsRead = false,
+                CreatedAt = now
+            });
+        }
 
         try
         {
             await _db.SaveChangesAsync();
+
+            // Atomic increment avoids read-modify-write race condition
+            if (request.AcceptedQuote != null)
+            {
+                await _db.WorkerProfiles
+                    .Where(w => w.UserId == request.AcceptedQuote.WorkerId)
+                    .ExecuteUpdateAsync(s => s.SetProperty(
+                        w => w.CompletedJobsCount,
+                        w => w.CompletedJobsCount + 1));
+            }
         }
         catch (DbUpdateConcurrencyException)
         {
