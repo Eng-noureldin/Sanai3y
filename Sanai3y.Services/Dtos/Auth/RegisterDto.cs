@@ -20,7 +20,8 @@ public class RegisterDto
     public string PhoneNumber { get; set; } = string.Empty;
 
     [Required]
-    [MinLength(6)]
+    [MinLength(8, ErrorMessage = "Password must be at least 8 characters long.")]
+    [RegularExpression(@"^(?=.*[A-Za-z])(?=.*\d).+$", ErrorMessage = "Password must contain at least one letter and one digit.")]
     public string Password { get; set; } = string.Empty;
 
     [Required]

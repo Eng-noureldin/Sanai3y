@@ -4,7 +4,6 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using Sanai3y.Data.Entities;
-using Sanai3y.Services.Common;
 
 namespace Sanai3y.Services.Auth;
 
@@ -19,7 +18,9 @@ public class TokenService : ITokenService
 
     public string CreateToken(User user)
     {
-        var secret = _config["Jwt:Key"] ?? "Sanai3y_Graduation_Project_Secret_Key_2026_Longer_Than_32_Characters!";
+        var secret = _config["Jwt:Key"]
+            ?? throw new InvalidOperationException("Jwt:Key is not configured.");
+
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secret));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
 
