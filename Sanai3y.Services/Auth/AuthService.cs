@@ -48,15 +48,22 @@ public class AuthService : IAuthService
             throw new BusinessException(errors);
         }
 
-        await _userManager.AddToRoleAsync(user, dto.Role.ToString());
+        var roleResult = await _userManager.AddToRoleAsync(user, dto.Role.ToString());
+        if (!roleResult.Succeeded)
+        {
+            await _userManager.DeleteAsync(user);
+            throw new BusinessException("Failed to assign user role.");
+        }
 
         // Create empty WorkerProfile shell if registering as Worker
         if (dto.Role == UserRole.Worker)
         {
-            // Pick default city for initial profile creation
             var defaultCity = await _db.Cities.FirstOrDefaultAsync(c => c.IsActive);
             if (defaultCity == null)
+            {
+                await _userManager.DeleteAsync(user);
                 throw new BusinessException("System lookups not initialized.");
+            }
 
             var profile = new WorkerProfile
             {

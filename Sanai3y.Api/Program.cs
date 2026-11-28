@@ -1,17 +1,19 @@
+using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Sanai3y.Api.Middleware;
 using Sanai3y.Data;
 using Sanai3y.Data.Entities;
+using Sanai3y.Data.Enums;
 using Sanai3y.Services.Auth;
 using Sanai3y.Services.Files;
 using Sanai3y.Services.Lookups;
 using Sanai3y.Services.Requests;
 using Sanai3y.Services.Workers;
-using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -37,25 +39,40 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
-// Database Context
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseSqlServer(
-        builder.Configuration.GetConnectionString("DefaultConnection")));
+// Database Context (Fail fast if missing)
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
-// ASP.NET Core Identity
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlServer(connectionString));
+
+// CORS Policy for React Frontend
+var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
+    ?? ["http://localhost:5173"];
+
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("ClientPolicy", policy =>
+        policy.WithOrigins(allowedOrigins)
+              .AllowAnyHeader()
+              .AllowAnyMethod());
+});
+
+// ASP.NET Core Identity (AUTH-07: min 8 chars + at least one digit)
 builder.Services.AddIdentityCore<User>(options =>
 {
-    options.Password.RequireDigit = false;
-    options.Password.RequiredLength = 6;
+    options.Password.RequireDigit = true;
+    options.Password.RequiredLength = 8;
     options.Password.RequireNonAlphanumeric = false;
     options.Password.RequireUppercase = false;
 })
 .AddRoles<IdentityRole>()
 .AddEntityFrameworkStores<AppDbContext>();
 
-// JWT Authentication Configuration
+// JWT Authentication Configuration (No hardcoded fallback)
 var jwtKey = builder.Configuration["Jwt:Key"]
-    ?? "Sanai3y_Graduation_Project_Secret_Key_2026_Longer_Than_32_Characters!";
+    ?? throw new InvalidOperationException("Jwt:Key is not configured. Set it via user-secrets or environment variables.");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -71,6 +88,30 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ValidAudience = builder.Configuration["Jwt:Audience"] ?? "Sanai3y",
             ValidateLifetime = true,
             ClockSkew = TimeSpan.Zero
+        };
+
+        // AUTH-09: Reject requests from blocked users immediately
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async ctx =>
+            {
+                var userId = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (string.IsNullOrEmpty(userId))
+                {
+                    ctx.Fail("Invalid token.");
+                    return;
+                }
+
+                var db = ctx.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+                var isBlocked = await db.Users
+                    .AsNoTracking()
+                    .Where(u => u.Id == userId)
+                    .Select(u => u.IsBlocked)
+                    .FirstOrDefaultAsync();
+
+                if (isBlocked)
+                    ctx.Fail("Account is suspended.");
+            }
         };
     });
 
@@ -89,24 +130,37 @@ var app = builder.Build();
 // Global Custom Error Handling Middleware
 app.UseMiddleware<ErrorHandlingMiddleware>();
 
+// Ensure core roles exist in ALL environments
+using (var scope = app.Services.CreateScope())
+{
+    var services = scope.ServiceProvider;
+    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
+
+    foreach (var roleName in Enum.GetNames<UserRole>())
+    {
+        if (!await roleManager.RoleExistsAsync(roleName))
+            await roleManager.CreateAsync(new IdentityRole(roleName));
+    }
+
+    if (app.Environment.IsDevelopment())
+    {
+        var context = services.GetRequiredService<AppDbContext>();
+        var userManager = services.GetRequiredService<UserManager<User>>();
+        await DbSeeder.SeedAsync(context, userManager, roleManager);
+    }
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.UseSwagger();
     app.UseSwaggerUI();
-
-    // Run DbSeeder automatically in Development mode
-    using var scope = app.Services.CreateScope();
-    var services = scope.ServiceProvider;
-    var context = services.GetRequiredService<AppDbContext>();
-    var userManager = services.GetRequiredService<UserManager<User>>();
-    var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-
-    await DbSeeder.SeedAsync(context, userManager, roleManager);
 }
 
 app.UseHttpsRedirection();
 app.UseStaticFiles();
+
+app.UseCors("ClientPolicy");
 
 app.UseAuthentication();
 app.UseAuthorization();
