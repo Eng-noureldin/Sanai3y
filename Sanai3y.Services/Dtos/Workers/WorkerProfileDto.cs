@@ -1,3 +1,4 @@
+using Sanai3y.Data.Enums;
 
 namespace Sanai3y.Services.Dtos.Workers;
 
@@ -17,4 +18,7 @@ public class WorkerProfileDto
     public int RatingCount { get; set; }
     public int CompletedJobsCount { get; set; }
     public bool IsAvailable { get; set; }
+
+    public VerificationStatus VerificationStatus { get; set; }
+    public string? RejectReason { get; set; }
 }

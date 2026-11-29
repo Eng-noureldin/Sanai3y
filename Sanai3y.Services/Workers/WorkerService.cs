@@ -1,4 +1,3 @@
-
 using Microsoft.EntityFrameworkCore;
 using Sanai3y.Data;
 using Sanai3y.Data.Entities;
@@ -26,6 +25,9 @@ public class WorkerService : IWorkerService
     public async Task<PagedResult<WorkerListItemDto>> GetWorkersAsync(
         WorkerQueryDto query)
     {
+        var page = Math.Max(query.Page, 1);
+        var pageSize = Math.Clamp(query.PageSize, 1, 50);
+
         var workersQuery = _context.WorkerProfiles
             .AsNoTracking()
             .Where(w =>
@@ -64,18 +66,24 @@ public class WorkerService : IWorkerService
                 w.AvgRating >= query.MinRating.Value);
         }
 
+        // PRO-05 / UC-03: Hide busy workers by default unless caller explicitly filters by IsAvailable
         if (query.IsAvailable.HasValue)
         {
             workersQuery = workersQuery.Where(w =>
                 w.IsAvailable == query.IsAvailable.Value);
+        }
+        else
+        {
+            workersQuery = workersQuery.Where(w => w.IsAvailable);
         }
 
         var totalCount = await workersQuery.CountAsync();
 
         var workers = await workersQuery
             .OrderByDescending(w => w.AvgRating)
-            .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize)
+            .ThenBy(w => w.UserId)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .Select(w => new WorkerListItemDto
             {
                 Id = w.UserId,
@@ -91,8 +99,8 @@ public class WorkerService : IWorkerService
         return new PagedResult<WorkerListItemDto>
         {
             Items = workers,
-            Page = query.Page,
-            PageSize = query.PageSize,
+            Page = page,
+            PageSize = pageSize,
             TotalCount = totalCount
         };
     }
@@ -179,7 +187,10 @@ public class WorkerService : IWorkerService
                 AvgRating = w.AvgRating,
                 RatingCount = w.RatingCount,
                 CompletedJobsCount = w.CompletedJobsCount,
-                IsAvailable = w.IsAvailable
+                IsAvailable = w.IsAvailable,
+
+                VerificationStatus = w.VerificationStatus,
+                RejectReason = w.RejectReason
             })
             .FirstOrDefaultAsync();
     }
@@ -198,20 +209,26 @@ public class WorkerService : IWorkerService
         if (string.IsNullOrWhiteSpace(dto.FullName))
             throw new BusinessException("Full name is required.");
 
+        var districtIds = dto.DistrictIds.Distinct().ToList();
+        if (districtIds.Count == 0)
+            throw new BusinessException("At least one district is required.");
+
+        var professionIds = dto.ProfessionIds.Distinct().ToList();
+        if (professionIds.Count == 0 || professionIds.Count > 3)
+            throw new BusinessException("Select between 1 and 3 professions.");
+
         var cityExists = await _context.Cities
             .AnyAsync(c => c.Id == dto.CityId && c.IsActive);
 
         if (!cityExists)
             throw new BusinessException("Selected city does not exist or is inactive.");
 
-        var districtIds = dto.DistrictIds.Distinct().ToList();
         var validDistrictCount = await _context.Districts
             .CountAsync(d => districtIds.Contains(d.Id) && d.CityId == dto.CityId && d.IsActive);
 
         if (validDistrictCount != districtIds.Count)
             throw new BusinessException("One or more selected districts are invalid or inactive.");
 
-        var professionIds = dto.ProfessionIds.Distinct().ToList();
         var validProfessionCount = await _context.Professions
             .CountAsync(p => professionIds.Contains(p.Id) && p.IsActive);
 
@@ -220,7 +237,7 @@ public class WorkerService : IWorkerService
 
         worker.User.FullName = dto.FullName.Trim();
         worker.CityId = dto.CityId;
-        worker.Bio = dto.Bio;
+        worker.Bio = dto.Bio?.Trim() ?? string.Empty;
         worker.ExperienceYears = dto.ExperienceYears;
         worker.IsAvailable = dto.IsAvailable;
 
@@ -249,6 +266,7 @@ public class WorkerService : IWorkerService
         await _context.SaveChangesAsync();
         return true;
     }
+
     public async Task UploadVerificationAsync(
         string workerId,
         WorkerVerificationDto dto)
@@ -260,19 +278,45 @@ public class WorkerService : IWorkerService
         if (worker is null || worker.User.IsBlocked)
             throw new BusinessException("Worker profile not found.");
 
-        var idPhotoPath = await _fileService.SaveImageAsync(
-            dto.IdPhoto,
-            isPrivate: true);
+        if (worker.VerificationStatus is VerificationStatus.Pending or VerificationStatus.Approved)
+            throw new BusinessException("Your verification is already submitted or approved.");
 
-        var selfiePath = await _fileService.SaveImageAsync(
-            dto.Selfie,
-            isPrivate: true);
+        var oldIdPhotoPath = worker.IdPhotoPath;
+        var oldSelfiePath = worker.SelfiePath;
 
-        worker.IdPhotoPath = idPhotoPath;
-        worker.SelfiePath = selfiePath;
-        worker.VerificationStatus = VerificationStatus.Pending;
-        worker.RejectReason = null;
+        string? newIdPhotoPath = null;
+        string? newSelfiePath = null;
 
-        await _context.SaveChangesAsync();
+        try
+        {
+            newIdPhotoPath = await _fileService.SaveImageAsync(
+                dto.IdPhoto,
+                isPrivate: true);
+
+            newSelfiePath = await _fileService.SaveImageAsync(
+                dto.Selfie,
+                isPrivate: true);
+
+            worker.IdPhotoPath = newIdPhotoPath;
+            worker.SelfiePath = newSelfiePath;
+            worker.VerificationStatus = VerificationStatus.Pending;
+            worker.RejectReason = null;
+
+            await _context.SaveChangesAsync();
+        }
+        catch
+        {
+            if (newIdPhotoPath != null)
+                await _fileService.DeleteAsync(newIdPhotoPath, isPrivate: true);
+            if (newSelfiePath != null)
+                await _fileService.DeleteAsync(newSelfiePath, isPrivate: true);
+            throw;
+        }
+
+        // Clean up previous rejected documents after DB commit succeeds
+        if (!string.IsNullOrWhiteSpace(oldIdPhotoPath))
+            await _fileService.DeleteAsync(oldIdPhotoPath, isPrivate: true);
+        if (!string.IsNullOrWhiteSpace(oldSelfiePath))
+            await _fileService.DeleteAsync(oldSelfiePath, isPrivate: true);
     }
 }
