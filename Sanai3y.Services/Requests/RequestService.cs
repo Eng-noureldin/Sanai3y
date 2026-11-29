@@ -47,6 +47,7 @@ public class RequestService : IRequestService
         };
 
         var savedUrls = new List<string>();
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
             if (dto.Photos != null)
@@ -60,6 +61,8 @@ public class RequestService : IRequestService
             }
 
             _db.JobRequests.Add(request);
+            // First save generates the real identity Id for request.Id
+            await _db.SaveChangesAsync();
 
             // PRO-05 / D6: Only notify Approved, unblocked, and Available workers
             var workerIds = await _db.WorkerProfiles
@@ -81,20 +84,19 @@ public class RequestService : IRequestService
             });
 
             _db.Notifications.AddRange(notifications);
-
-            // Single SaveChangesAsync ensures atomicity for request + notifications
             await _db.SaveChangesAsync();
+
+            await transaction.CommitAsync();
             return request.Id;
         }
         catch
         {
+            await transaction.RollbackAsync();
             foreach (var url in savedUrls)
                 await _fileService.DeleteAsync(url, false);
             throw;
         }
-    }
-
-    public async Task<List<RequestListItemDto>> GetMyRequestsAsync(string customerId, int page, int pageSize)
+    }    public async Task<List<RequestListItemDto>> GetMyRequestsAsync(string customerId, int page, int pageSize)
     {
         page = Math.Max(page, 1);
         pageSize = Math.Clamp(pageSize, 1, 50);
@@ -343,11 +345,12 @@ public class RequestService : IRequestService
             });
         }
 
+        await using var transaction = await _db.Database.BeginTransactionAsync();
         try
         {
             await _db.SaveChangesAsync();
 
-            // Atomic increment avoids read-modify-write race condition
+            // Atomic increment inside the same transaction
             if (request.AcceptedQuote != null)
             {
                 await _db.WorkerProfiles
@@ -356,10 +359,18 @@ public class RequestService : IRequestService
                         w => w.CompletedJobsCount,
                         w => w.CompletedJobsCount + 1));
             }
+
+            await transaction.CommitAsync();
         }
         catch (DbUpdateConcurrencyException)
         {
+            await transaction.RollbackAsync();
             throw new BusinessException("This request was already updated. Please refresh.");
+        }
+        catch
+        {
+            await transaction.RollbackAsync();
+            throw;
         }
     }
 }

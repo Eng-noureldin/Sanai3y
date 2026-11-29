@@ -189,7 +189,7 @@ public class WorkerService : IWorkerService
                 CompletedJobsCount = w.CompletedJobsCount,
                 IsAvailable = w.IsAvailable,
 
-                VerificationStatus = w.VerificationStatus,
+                VerificationStatus = w.VerificationStatus.ToString(),
                 RejectReason = w.RejectReason
             })
             .FirstOrDefaultAsync();
