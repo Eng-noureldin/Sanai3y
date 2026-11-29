@@ -19,7 +19,7 @@ public static class DbSeeder
             }
         }
 
-        // 2. Lookups (City, Districts, Professions)
+        // 2. Lookups (Cities, Districts, Professions)
         if (!await context.Cities.AnyAsync())
         {
             var newCairo = new City
@@ -35,7 +35,13 @@ public static class DbSeeder
                 }
             };
 
-            await context.Cities.AddAsync(newCairo);
+            var nasrCity = new City
+            {
+                Name = "Nasr City",
+                IsActive = false
+            };
+
+            await context.Cities.AddRangeAsync(newCairo, nasrCity);
 
             var professions = new List<Profession>
             {
@@ -51,7 +57,11 @@ public static class DbSeeder
         }
 
         var city = await context.Cities.Include(c => c.Districts).FirstAsync(c => c.Name == "New Cairo");
-        var districts = city.Districts.ToList();
+        var firstSettlement = city.Districts.First(d => d.Name == "First Settlement");
+        var fifthSettlement = city.Districts.First(d => d.Name == "Fifth Settlement");
+        var elRehab = city.Districts.First(d => d.Name == "El Rehab");
+        var madinaty = city.Districts.First(d => d.Name == "Madinaty");
+
         var plumbing = await context.Professions.FirstAsync(p => p.Name == "Plumbing");
         var electrical = await context.Professions.FirstAsync(p => p.Name == "Electrical");
         var carpentry = await context.Professions.FirstAsync(p => p.Name == "Carpentry");
@@ -111,7 +121,18 @@ public static class DbSeeder
         }
 
         // Helper method to seed workers
-        async Task<User> SeedWorkerAsync(string email, string fullName, string phone, VerificationStatus status, Profession profession, string? rejectReason = null)
+        async Task<User> SeedWorkerAsync(
+            string email,
+            string fullName,
+            string phone,
+            VerificationStatus status,
+            List<Profession> workerProfessions,
+            List<District> workerDistricts,
+            bool isAvailable = true,
+            decimal avgRating = 4.6m,
+            int ratingCount = 10,
+            int completedJobs = 12,
+            string? rejectReason = null)
         {
             var existing = await userManager.FindByEmailAsync(email);
             if (existing != null) return existing;
@@ -134,62 +155,109 @@ public static class DbSeeder
             {
                 UserId = user.Id,
                 CityId = city.Id,
-                Bio = $"Professional {profession.Name} technician in New Cairo",
+                Bio = $"Professional {workerProfessions[0].Name} technician in New Cairo",
                 ExperienceYears = 5,
-                IsAvailable = true,
+                IsAvailable = isAvailable,
                 VerificationStatus = status,
+                IdPhotoPath = status != VerificationStatus.NotSubmitted ? "placeholder-id.jpg" : null,
+                SelfiePath = status != VerificationStatus.NotSubmitted ? "placeholder-selfie.jpg" : null,
                 RejectReason = rejectReason,
-                CompletedJobsCount = status == VerificationStatus.Approved ? 12 : 0,
-                AvgRating = status == VerificationStatus.Approved ? 4.8m : 0.0m,
-                RatingCount = status == VerificationStatus.Approved ? 10 : 0
+                CompletedJobsCount = status == VerificationStatus.Approved ? completedJobs : 0,
+                AvgRating = status == VerificationStatus.Approved ? avgRating : 0.0m,
+                RatingCount = status == VerificationStatus.Approved ? ratingCount : 0
             };
 
-            profile.Professions.Add(new WorkerProfession { ProfessionId = profession.Id, WorkerId = user.Id });
-            foreach (var d in districts)
-            {
+            foreach (var p in workerProfessions)
+                profile.Professions.Add(new WorkerProfession { ProfessionId = p.Id, WorkerId = user.Id });
+
+            foreach (var d in workerDistricts)
                 profile.Districts.Add(new WorkerDistrict { DistrictId = d.Id, WorkerId = user.Id });
-            }
 
             await context.WorkerProfiles.AddAsync(profile);
             await context.SaveChangesAsync();
             return user;
         }
 
-        // 5. Approved Workers
-        var ahmedPlumber = await SeedWorkerAsync("ahmed.plumber@sanai3y.test", "Ahmed Plumber", "01112345678", VerificationStatus.Approved, plumbing);
-        await SeedWorkerAsync("sayed.electric@sanai3y.test", "Sayed Electrician", "01122345678", VerificationStatus.Approved, electrical);
-        await SeedWorkerAsync("hany.carpenter@sanai3y.test", "Hany Carpenter", "01132345678", VerificationStatus.Approved, carpentry);
-        await SeedWorkerAsync("omar.ac@sanai3y.test", "Omar AC", "01142345678", VerificationStatus.Approved, ac);
+        // 5. Approved Workers (matching Developer Guide §4)
+        var ahmedPlumber = await SeedWorkerAsync(
+            "ahmed.plumber@sanai3y.test", "Ahmed Plumber", "01112345678",
+            VerificationStatus.Approved, [plumbing], [fifthSettlement, elRehab],
+            avgRating: 4.6m, ratingCount: 14, completedJobs: 18);
+
+        var mahmoudPlumber = await SeedWorkerAsync(
+            "mahmoud.plumber@sanai3y.test", "Mahmoud Plumber", "01172345678",
+            VerificationStatus.Approved, [plumbing], [firstSettlement, fifthSettlement],
+            avgRating: 4.3m, ratingCount: 6, completedJobs: 8);
+
+        var sayedElectric = await SeedWorkerAsync(
+            "sayed.electric@sanai3y.test", "Sayed Electrician", "01122345678",
+            VerificationStatus.Approved, [electrical], [firstSettlement, fifthSettlement]);
+
+        var hanyCarpenter = await SeedWorkerAsync(
+            "hany.carpenter@sanai3y.test", "Hany Carpenter", "01132345678",
+            VerificationStatus.Approved, [carpentry], [madinaty]);
+
+        await SeedWorkerAsync(
+            "omar.ac@sanai3y.test", "Omar AC", "01142345678",
+            VerificationStatus.Approved, [ac, electrical], [fifthSettlement],
+            isAvailable: false);
 
         // 6. Pending and Rejected Workers
-        await SeedWorkerAsync("tamer.painter@sanai3y.test", "Tamer Painter", "01152345678", VerificationStatus.Pending, painting);
-        await SeedWorkerAsync("walid.plumber@sanai3y.test", "Walid Plumber", "01162345678", VerificationStatus.Rejected, plumbing, "National ID image is blurry.");
+        await SeedWorkerAsync(
+            "tamer.painter@sanai3y.test", "Tamer Painter", "01152345678",
+            VerificationStatus.Pending, [painting], [fifthSettlement, elRehab]);
 
-        // 7. Mona's Requests (one in each state: Open, Agreed, Completed, Cancelled, Expired)
+        await SeedWorkerAsync(
+            "walid.plumber@sanai3y.test", "Walid Plumber", "01162345678",
+            VerificationStatus.Rejected, [plumbing], [firstSettlement],
+            rejectReason: "ID photo is blurry");
+
+        // 7. Mona's Requests (one in each state: Open with 2 quotes, Agreed, Completed, Cancelled, Expired)
         if (!await context.JobRequests.AnyAsync(r => r.CustomerId == mona.Id))
         {
-            var firstDistrict = districts[0];
-
-            // 1. Open Request
+            // 1. Open Request (with 2 pending quotes for live acceptance demo)
             var openRequest = new JobRequest
             {
                 CustomerId = mona.Id,
                 ProfessionId = plumbing.Id,
-                DistrictId = firstDistrict.Id,
-                Description = "Fixing kitchen sink pipe leak and tap installation.",
+                DistrictId = fifthSettlement.Id,
+                Description = "Kitchen sink leaking under the cabinet and needs pipe replacement.",
                 Status = RequestStatus.Open,
                 CreatedAt = DateTime.UtcNow,
                 ExpiresAt = DateTime.UtcNow.AddDays(7)
             };
             await context.JobRequests.AddAsync(openRequest);
+            await context.SaveChangesAsync();
 
-            // 2. Agreed Request (with an accepted quote)
+            await context.Quotes.AddRangeAsync(
+                new Quote
+                {
+                    JobRequestId = openRequest.Id,
+                    WorkerId = ahmedPlumber.Id,
+                    Price = 300.00m,
+                    DurationDays = 1,
+                    Note = "Available today, price includes basic fittings.",
+                    Status = QuoteStatus.Pending,
+                    CreatedAt = DateTime.UtcNow.AddHours(-2)
+                },
+                new Quote
+                {
+                    JobRequestId = openRequest.Id,
+                    WorkerId = mahmoudPlumber.Id,
+                    Price = 250.00m,
+                    DurationDays = 1,
+                    Note = "Can fix it within an hour.",
+                    Status = QuoteStatus.Pending,
+                    CreatedAt = DateTime.UtcNow.AddHours(-1)
+                });
+
+            // 2. Agreed Request (with Sayed — for phone reveal & chat demo)
             var agreedRequest = new JobRequest
             {
                 CustomerId = mona.Id,
-                ProfessionId = plumbing.Id,
-                DistrictId = firstDistrict.Id,
-                Description = "Bathroom water mixer replacement.",
+                ProfessionId = electrical.Id,
+                DistrictId = firstSettlement.Id,
+                Description = "Wall sockets not working in the living room after short circuit.",
                 Status = RequestStatus.Agreed,
                 CreatedAt = DateTime.UtcNow.AddDays(-2),
                 ExpiresAt = DateTime.UtcNow.AddDays(5)
@@ -200,10 +268,10 @@ public static class DbSeeder
             var quoteAgreed = new Quote
             {
                 JobRequestId = agreedRequest.Id,
-                WorkerId = ahmedPlumber.Id,
+                WorkerId = sayedElectric.Id,
                 Price = 350.00m,
                 DurationDays = 1,
-                Note = "I can bring original Italian parts if needed.",
+                Note = "Will inspect the breaker panel and replace damaged outlets.",
                 Status = QuoteStatus.Accepted,
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             };
@@ -212,13 +280,13 @@ public static class DbSeeder
 
             agreedRequest.AcceptedQuoteId = quoteAgreed.Id;
 
-            // 3. Completed Request
+            // 3. Completed Request (with Hany — includes 5-star review)
             var completedRequest = new JobRequest
             {
                 CustomerId = mona.Id,
-                ProfessionId = plumbing.Id,
-                DistrictId = firstDistrict.Id,
-                Description = "Installed new water heater and pipes.",
+                ProfessionId = carpentry.Id,
+                DistrictId = madinaty.Id,
+                Description = "Wardrobe door fixing and hinge alignment in master bedroom.",
                 Status = RequestStatus.Completed,
                 CreatedAt = DateTime.UtcNow.AddDays(-10),
                 ExpiresAt = DateTime.UtcNow.AddDays(-3),
@@ -230,10 +298,10 @@ public static class DbSeeder
             var quoteCompleted = new Quote
             {
                 JobRequestId = completedRequest.Id,
-                WorkerId = ahmedPlumber.Id,
-                Price = 500.00m,
-                DurationDays = 2,
-                Note = "Complete installation with warranty.",
+                WorkerId = hanyCarpenter.Id,
+                Price = 400.00m,
+                DurationDays = 1,
+                Note = "Heavy-duty soft-close hinges included.",
                 Status = QuoteStatus.Accepted,
                 CreatedAt = DateTime.UtcNow.AddDays(-9)
             };
@@ -242,14 +310,13 @@ public static class DbSeeder
 
             completedRequest.AcceptedQuoteId = quoteCompleted.Id;
 
-            // Review for the completed request
             await context.Reviews.AddAsync(new Review
             {
                 JobRequestId = completedRequest.Id,
                 CustomerId = mona.Id,
-                WorkerId = ahmedPlumber.Id,
+                WorkerId = hanyCarpenter.Id,
                 Stars = 5,
-                Comment = "Excellent and fast work!",
+                Comment = "Excellent and clean carpentry work!",
                 IsHidden = false,
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             });
@@ -258,11 +325,11 @@ public static class DbSeeder
             var cancelledRequest = new JobRequest
             {
                 CustomerId = mona.Id,
-                ProfessionId = plumbing.Id,
-                DistrictId = firstDistrict.Id,
-                Description = "Repairing garden sprinkler network.",
+                ProfessionId = painting.Id,
+                DistrictId = elRehab.Id,
+                Description = "Paint one bedroom walls and ceiling in off-white.",
                 Status = RequestStatus.Cancelled,
-                CancelReason = "Postponed travel reasons.",
+                CancelReason = "Postponed renovation plans.",
                 CreatedAt = DateTime.UtcNow.AddDays(-4),
                 ExpiresAt = DateTime.UtcNow.AddDays(3)
             };
@@ -272,9 +339,9 @@ public static class DbSeeder
             var expiredRequest = new JobRequest
             {
                 CustomerId = mona.Id,
-                ProfessionId = plumbing.Id,
-                DistrictId = firstDistrict.Id,
-                Description = "Water tank maintenance.",
+                ProfessionId = ac.Id,
+                DistrictId = fifthSettlement.Id,
+                Description = "AC not cooling properly and needs gas refill check.",
                 Status = RequestStatus.Expired,
                 CreatedAt = DateTime.UtcNow.AddDays(-14),
                 ExpiresAt = DateTime.UtcNow.AddDays(-7)
