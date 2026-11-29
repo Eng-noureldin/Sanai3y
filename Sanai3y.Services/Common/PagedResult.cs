@@ -1,4 +1,4 @@
-namespace Sanai3y.Services.common;
+namespace Sanai3y.Services.Common;
 
 public class PagedResult<T>
 {
