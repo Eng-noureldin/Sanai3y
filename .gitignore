@@ -6,6 +6,10 @@
 TestResults/
 *.trx
 
+# Uploaded user files (never commit IDs or request photos)
+Sanai3y.Api/PrivateUploads/
+Sanai3y.Api/wwwroot/uploads/
+
 # Node.js
 client/node_modules/
 client/dist/
