@@ -1,16 +1,20 @@
-version: '3.8'
-
 services:
   sanai3y-sql:
     image: mcr.microsoft.com/mssql/server:2022-latest
     container_name: sanai3y-sql
     environment:
-      - ACCEPT_EULA=Y
-      - MSSQL_SA_PASSWORD=Sanai3y@Dev2026
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?Set MSSQL_SA_PASSWORD in .env}
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sanai3y-sql-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q \"SELECT 1\" || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
 
 volumes:
   sanai3y-sql-data:
