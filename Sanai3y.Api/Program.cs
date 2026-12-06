@@ -16,7 +16,10 @@ using Sanai3y.Services.Quotes;
 using Sanai3y.Services.Requests;
 using Sanai3y.Services.Workers;
 using Sanai3y.Api.Workers;
-
+using Sanai3y.Services.Reviews;
+using Sanai3y.Services.Chat;
+using Sanai3y.Services.Notifications;
+using Sanai3y.Api.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
@@ -127,6 +130,16 @@ builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IWorkerService, WorkerService>();
 builder.Services.AddScoped<IRequestService, RequestService>();
 builder.Services.AddScoped<IQuoteService, QuoteService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
+
+// Chat & Notifications
+builder.Services.AddScoped<IChatService, ChatService>();
+builder.Services.AddScoped<INotificationService, NotificationService>();
+builder.Services.AddScoped<INotificationPublisher, SignalRNotificationPublisher>();
+
+// SignalR
+builder.Services.AddSignalR();
+
 builder.Services.AddHostedService<ExpireRequestsWorker>();
 
 var app = builder.Build();
@@ -170,5 +183,5 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-
+app.MapHub<ChatHub>("/hubs/chat");
 app.Run();

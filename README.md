@@ -65,3 +65,24 @@ npm run dev
 - **Do not commit secrets** (`.env`, connection strings, or JWT keys).
 - **Do not commit uploaded files** (`Sanai3y.Api/PrivateUploads/` and `Sanai3y.Api/wwwroot/uploads/` are git-ignored).
 - **Do not push directly to `main`** — open a Pull Request for every feature or fix.
+---
+
+## Developer 5 – Reviews, Chat & Notifications
+
+### 1. Reviews
+- Allows customers to submit reviews for workers after a job request is completed.
+- Stores review information.
+- Updates the worker's average rating.
+
+### 2. Chat & SignalR
+- Provides chat functionality between the customer and the worker associated with a job request.
+- Uses SignalR for real-time communication.
+- Chat hub endpoint: `/hubs/chat`.
+
+### 3. Notifications
+- Stores notifications in the database.
+- Provides notification-related API functionality.
+- Uses SignalR to publish notifications to users in real time.
+
+### API Integration
+The API registers the review, chat, and notification services through dependency injection. SignalR is enabled and the chat hub is mapped in the API application.
