@@ -12,6 +12,7 @@ using Sanai3y.Data.Enums;
 using Sanai3y.Services.Auth;
 using Sanai3y.Services.Files;
 using Sanai3y.Services.Lookups;
+using Sanai3y.Services.Quotes;
 using Sanai3y.Services.Requests;
 using Sanai3y.Services.Workers;
 using Sanai3y.Api.Workers;
@@ -128,6 +129,7 @@ builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<ILookupService, LookupService>();
 builder.Services.AddScoped<IWorkerService, WorkerService>();
 builder.Services.AddScoped<IRequestService, RequestService>();
+builder.Services.AddScoped<IQuoteService, QuoteService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
 
 // Chat & Notifications
