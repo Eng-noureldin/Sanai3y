@@ -1,0 +1,9 @@
+@* Notification bell. Hidden until the user is logged in.
+   The live connection to /hubs/chat is opened in wwwroot/js/signalr.js. *@
+<div class="notification-bell" id="notification-bell" hidden>
+    <button type="button" class="bell-button" aria-label="الإشعارات">
+        <span class="bell-icon">&#128276;</span>
+        <span class="bell-badge" id="notification-count" hidden>0</span>
+    </button>
+    <ul class="bell-dropdown" id="notification-list"></ul>
+</div>
