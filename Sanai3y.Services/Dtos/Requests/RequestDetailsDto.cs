@@ -17,4 +17,6 @@ public class RequestDetailsDto
     public string? CustomerPhone { get; set; }
     public string? WorkerName { get; set; }
     public string? WorkerPhone { get; set; }
+
+    public List<RequestQuoteDto> Quotes { get; set; } = new();
 }
