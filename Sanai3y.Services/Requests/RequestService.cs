@@ -243,6 +243,30 @@ public class RequestService : IRequestService
             WorkerName = isParticipantOrAdmin ? acceptedWorker?.FullName : null
         };
 
+        // Quotes are paged into the details response so the quotes table renders
+        // in one call, with the worker's public rating shown next to each price.
+        dto.Quotes = await _db.Quotes
+            .AsNoTracking()
+            .Where(q => q.JobRequestId == request.Id)
+            .OrderBy(q => q.Price)
+            .ThenBy(q => q.Id)
+            .Select(q => new RequestQuoteDto
+            {
+                Id = q.Id,
+                WorkerId = q.WorkerId,
+                WorkerName = q.Worker.User.FullName,
+                WorkerAvgRating = q.Worker.AvgRating,
+                WorkerRatingCount = q.Worker.RatingCount,
+                WorkerCompletedJobs = q.Worker.CompletedJobsCount,
+                Price = q.Price,
+                DurationDays = q.DurationDays,
+                Note = q.Note,
+                Status = q.Status,
+                CreatedAt = q.CreatedAt,
+                IsMine = q.WorkerId == userId
+            })
+            .ToListAsync();
+
         var agreedOrCompleted = request.Status == RequestStatus.Agreed
                              || request.Status == RequestStatus.Completed;
 
