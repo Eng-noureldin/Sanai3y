@@ -10,6 +10,9 @@ TestResults/
 Sanai3y.Api/PrivateUploads/
 Sanai3y.Api/wwwroot/uploads/
 
+# Private planning docs (personal notes, not part of the codebase)
+docs/
+
 # Node.js
 client/node_modules/
 client/dist/
