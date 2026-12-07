@@ -6,7 +6,6 @@ using Sanai3y.Services.Lookups;
 namespace Sanai3y.Api.Controllers;
 
 [ApiController]
-[Route("api/lookups")]
 [AllowAnonymous]
 public class LookupsController : ControllerBase
 {
@@ -17,21 +16,21 @@ public class LookupsController : ControllerBase
         _lookupService = lookupService;
     }
 
-    [HttpGet("cities")]
+    [HttpGet("api/cities")]
     public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetCities()
     {
         var cities = await _lookupService.GetCitiesAsync();
         return Ok(cities);
     }
 
-    [HttpGet("cities/{cityId:int}/districts")]
+    [HttpGet("api/cities/{cityId:int}/districts")]
     public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetDistricts(int cityId)
     {
         var districts = await _lookupService.GetDistrictsAsync(cityId);
         return Ok(districts);
     }
 
-    [HttpGet("professions")]
+    [HttpGet("api/professions")]
     public async Task<ActionResult<IReadOnlyList<LookupItemDto>>> GetProfessions()
     {
         var professions = await _lookupService.GetProfessionsAsync();
