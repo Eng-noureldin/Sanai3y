@@ -4,16 +4,19 @@ using Sanai3y.Data.Entities;
 using Sanai3y.Data.Enums;
 using Sanai3y.Services.Common;
 using Sanai3y.Services.Dtos.Quotes;
+using Sanai3y.Services.Notifications;
 
 namespace Sanai3y.Services.Quotes;
 
 public class QuoteService : IQuoteService
 {
     private readonly AppDbContext _db;
+    private readonly INotificationService _notifications;
 
-    public QuoteService(AppDbContext db)
+    public QuoteService(AppDbContext db, INotificationService notifications)
     {
         _db = db;
+        _notifications = notifications;
     }
 
     // Worker submits one quote for an Open request that matches their profession and district.
@@ -57,7 +60,12 @@ public class QuoteService : IQuoteService
         _db.Quotes.Add(quote);
         await _db.SaveChangesAsync();
 
-        // TODO: notify the customer (new quote) once INotificationService is merged (Dev 5).
+        // Notify the customer after the quote is committed.
+        await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+            request.CustomerId,
+            "You received a new quote for your request.",
+            $"/requests/{requestId}"));
+
         return ToDto(quote);
     }
 
@@ -135,8 +143,13 @@ public class QuoteService : IQuoteService
 
         quote.Status = QuoteStatus.Accepted;
 
+        var rejectedWorkerIds = new List<string>();
+
         foreach (var other in request.Quotes.Where(q => q.Id != quoteId && q.IsPending()))
+        {
             other.Status = QuoteStatus.Rejected;
+            rejectedWorkerIds.Add(other.WorkerId);
+        }
 
         request.Status = RequestStatus.Agreed;
         request.AcceptedQuoteId = quote.Id;
@@ -150,7 +163,20 @@ public class QuoteService : IQuoteService
             throw new BusinessException("This request was already updated. Please refresh.");
         }
 
-        // TODO: notify accepted and rejected workers once INotificationService is merged (Dev 5).
+        // Notify after the commit: the accepted worker, then every rejected one.
+        await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+            quote.WorkerId,
+            "Your quote was accepted",
+            $"/requests/{request.Id}"));
+
+        foreach (var rejectedWorkerId in rejectedWorkerIds)
+        {
+            await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+                rejectedWorkerId,
+                "The customer chose another quote",
+                $"/requests/{request.Id}"));
+        }
+
         return ToDto(quote);
     }
 

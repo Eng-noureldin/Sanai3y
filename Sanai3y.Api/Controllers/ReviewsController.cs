@@ -7,7 +7,7 @@ using Sanai3y.Services.Reviews;
 namespace Sanai3y.Api.Controllers;
 
 [ApiController]
-[Route("api/reviews")]
+[Route("api")]
 public class ReviewsController : ControllerBase
 {
     private readonly IReviewService _reviewService;
@@ -17,7 +17,8 @@ public class ReviewsController : ControllerBase
         _reviewService = reviewService;
     }
 
-    [HttpPost("requests/{jobRequestId:int}")]
+    // POST api/requests/{id}/review
+    [HttpPost("requests/{jobRequestId:int}/review")]
     [Authorize(Roles = "Customer")]
     public async Task<IActionResult> Create(
         int jobRequestId,
@@ -33,7 +34,8 @@ public class ReviewsController : ControllerBase
         return Ok(new { id = reviewId });
     }
 
-    [HttpGet("workers/{workerId}")]
+    // GET api/workers/{id}/reviews
+    [HttpGet("workers/{workerId}/reviews")]
     [AllowAnonymous]
     public async Task<IActionResult> GetWorkerReviews(
         string workerId,
