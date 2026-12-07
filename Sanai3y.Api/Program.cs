@@ -95,9 +95,25 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             ClockSkew = TimeSpan.Zero
         };
 
-        // AUTH-09: Reject requests from blocked users immediately
         options.Events = new JwtBearerEvents
         {
+            // SignalR: browsers cannot set the Authorization header on a WebSocket handshake,
+            // so the JavaScript client sends the token as ?access_token=...
+            // Only accept it for the chat hub path - REST endpoints must keep using the header.
+            OnMessageReceived = ctx =>
+            {
+                var accessToken = ctx.Request.Query["access_token"];
+
+                if (!string.IsNullOrEmpty(accessToken) &&
+                    ctx.HttpContext.Request.Path.StartsWithSegments("/hubs/chat"))
+                {
+                    ctx.Token = accessToken;
+                }
+
+                return Task.CompletedTask;
+            },
+
+            // AUTH-09: Reject requests from blocked users immediately
             OnTokenValidated = async ctx =>
             {
                 var userId = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
