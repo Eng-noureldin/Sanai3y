@@ -1,0 +1,30 @@
+@{
+    ViewData["Title"] = "الرئيسية";
+}
+
+<section class="hero">
+    <div class="container">
+        <h1>ابحث عن صنايعي موثوق في منطقتك</h1>
+        <p class="hero-sub">
+            منصة تربط العملاء بالفنيين والحرفيين المعتمدين في القاهرة، مع تقييمات ومراجعات شفافة.
+        </p>
+
+        @* Search form: the page script in wwwroot/js/ fills the dropdowns from the lookups API.
+           See wwwroot/js/pages/home.js once it is added, or inline it per page. *@
+        <form class="search-card" id="home-search-form">
+            <div class="field">
+                <label for="city">المحافظة</label>
+                <select id="city" name="city" data-lookup-city></select>
+            </div>
+            <div class="field">
+                <label for="district">الحي / المنطقة</label>
+                <select id="district" name="district" data-lookup-district disabled></select>
+            </div>
+            <div class="field">
+                <label for="profession">التخصص</label>
+                <select id="profession" name="profession" data-lookup-profession></select>
+            </div>
+            <button type="submit" class="btn btn-primary">بحث</button>
+        </form>
+    </div>
+</section>

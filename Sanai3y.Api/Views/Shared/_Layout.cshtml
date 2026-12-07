@@ -1,0 +1,48 @@
+@inject Microsoft.AspNetCore.Hosting.IWebHostEnvironment Env
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - صنايعي</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    @await RenderSectionAsync("Styles", required: false)
+</head>
+<body>
+    <header class="site-header">
+        <div class="container header-inner">
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark">ص</span>
+                <span class="brand-text">صنايعي</span>
+            </a>
+
+            <nav class="main-nav">
+                <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+                <a asp-controller="Workers" asp-action="Index">التصفح</a>
+            </nav>
+
+            <div class="header-actions">
+                <partial name="_NotificationBell" />
+                <a class="btn btn-ghost" asp-controller="Account" asp-action="Login">تسجيل الدخول</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="site-main">
+        @RenderBody()
+    </main>
+
+    <footer class="site-footer">
+        <div class="container">
+            <p>© @DateTime.UtcNow.Year صنايعي — كل الحقوق محفوظة.</p>
+        </div>
+    </footer>
+
+    <script src="~/js/api.js" asp-append-version="true"></script>
+    <script src="~/js/signalr.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

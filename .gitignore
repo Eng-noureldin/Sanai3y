@@ -13,18 +13,10 @@ Sanai3y.Api/wwwroot/uploads/
 # Private planning docs (personal notes, not part of the codebase)
 docs/
 
-# Node.js
-client/node_modules/
-client/dist/
-client/.vite/
-
 # Environment variables and secrets
 .env
 .env.*
 !.env.example
-client/.env
-client/.env.*
-!client/.env.example
 
 # IDE and editor files
 .vs/

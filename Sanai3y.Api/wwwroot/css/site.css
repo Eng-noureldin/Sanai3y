@@ -1,0 +1,149 @@
+/* Sanai3y — base styles. Design tokens sampled from UI-Design mockups. */
+
+:root {
+    --color-bg: #F3F5EC;
+    --color-surface: #FFFFFF;
+    --color-section: #EDEFE6;
+    --color-primary: #212B25;
+    --color-primary-hover: #2E3A31;
+    --color-accent: #4E6A4D;
+    --color-text: #1F2620;
+    --color-muted: #5D6660;
+    --color-border: #DDE2D6;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font: "Cairo", "Segoe UI", Tahoma, sans-serif;
+    --shadow: 0 8px 24px rgba(33, 43, 37, 0.08);
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: var(--font);
+    background: var(--color-bg);
+    color: var(--color-text);
+    line-height: 1.7;
+    direction: rtl;
+}
+
+a { color: inherit; text-decoration: none; }
+
+.container {
+    width: min(1120px, 100% - 2rem);
+    margin-inline: auto;
+}
+
+/* Header */
+.site-header {
+    background: var(--color-surface);
+    border-bottom: 1px solid var(--color-border);
+    position: sticky;
+    top: 0;
+    z-index: 20;
+}
+
+.header-inner {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    min-height: 68px;
+}
+
+.brand { display: flex; align-items: center; gap: .5rem; font-weight: 700; }
+.brand-mark {
+    display: grid; place-items: center;
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--color-primary); color: #fff; font-weight: 700;
+}
+.brand-text { font-size: 1.15rem; }
+
+.main-nav { display: flex; gap: 1.25rem; color: var(--color-muted); }
+.main-nav a:hover { color: var(--color-text); }
+
+.header-actions { margin-inline-start: auto; display: flex; align-items: center; gap: .75rem; }
+
+/* Buttons */
+.btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: .6rem 1.2rem; border-radius: var(--radius-sm);
+    border: 1px solid transparent; font-family: inherit; font-size: .95rem;
+    font-weight: 600; cursor: pointer; transition: background .15s ease;
+}
+.btn-primary { background: var(--color-primary); color: #fff; }
+.btn-primary:hover { background: var(--color-primary-hover); }
+.btn-ghost { background: transparent; color: var(--color-text); border-color: var(--color-border); }
+.btn-ghost:hover { background: var(--color-section); }
+
+/* Hero + search */
+.site-main { min-height: 60vh; padding-block: 2rem; }
+
+.hero { padding-block: 3rem 2rem; text-align: center; }
+.hero h1 { font-size: clamp(1.6rem, 3vw, 2.4rem); margin: 0 0 .5rem; }
+.hero-sub { color: var(--color-muted); max-width: 640px; margin: 0 auto 2rem; }
+
+.search-card {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr) auto;
+    gap: 1rem;
+    align-items: end;
+    background: var(--color-surface);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+    text-align: start;
+}
+.field { display: flex; flex-direction: column; gap: .35rem; }
+.field label { font-size: .85rem; color: var(--color-muted); }
+.field select,
+.field input {
+    font-family: inherit; font-size: .95rem;
+    padding: .6rem .75rem;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: #fff; color: var(--color-text);
+}
+
+/* Notification bell */
+.notification-bell { position: relative; }
+.bell-button {
+    position: relative; background: transparent; border: 1px solid var(--color-border);
+    border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1rem;
+}
+.bell-badge {
+    position: absolute; inset-inline-start: -4px; inset-block-start: -4px;
+    background: #C0392B; color: #fff; font-size: .7rem; font-weight: 700;
+    border-radius: 999px; min-width: 18px; height: 18px; display: grid; place-items: center;
+    padding: 0 4px;
+}
+.bell-dropdown {
+    position: absolute; inset-inline-end: 0; top: calc(100% + 8px);
+    min-width: 280px; max-height: 320px; overflow: auto;
+    background: var(--color-surface); border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm); box-shadow: var(--shadow);
+    list-style: none; margin: 0; padding: .25rem;
+}
+.bell-dropdown li { padding: .6rem .75rem; border-radius: var(--radius-sm); }
+.bell-dropdown li + li { border-top: 1px solid var(--color-border); }
+
+/* Footer */
+.site-footer {
+    margin-top: 3rem;
+    padding-block: 1.5rem;
+    border-top: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font-size: .9rem;
+    text-align: center;
+}
+
+/* Error page */
+.error-page { text-align: center; padding-block: 4rem; }
+
+@media (max-width: 820px) {
+    .search-card { grid-template-columns: 1fr; }
+    .main-nav { display: none; }
+}

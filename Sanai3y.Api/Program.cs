@@ -22,7 +22,7 @@ using Sanai3y.Services.Notifications;
 using Sanai3y.Api.Hubs;
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllersWithViews();
 builder.Services.AddOpenApi();
 
 builder.Services.AddSwaggerGen(options =>
@@ -52,7 +52,8 @@ if (string.IsNullOrWhiteSpace(connectionString))
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(connectionString));
 
-// CORS Policy for React Frontend
+// CORS policy for the API. The MVC pages are served by this same app (same origin),
+// so they never need CORS; these origins are only for external API callers/tools.
 var allowedOrigins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>()
     ?? ["http://localhost:5173"];
 
@@ -198,6 +199,11 @@ app.UseCors("ClientPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// API controllers use [Route("api/...")]; MVC page controllers (e.g. HomeController) use the
+// conventional {controller}/{action}/{id?} route. MapControllers keeps the attribute-routed API.
 app.MapControllers();
+app.MapControllerRoute(
+    name: "default",
+    pattern: "{controller=Home}/{action=Index}/{id?}");
 app.MapHub<ChatHub>("/hubs/chat");
 app.Run();
