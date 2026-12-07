@@ -5,6 +5,7 @@ using Sanai3y.Data.Enums;
 using Sanai3y.Services.Common;
 using Sanai3y.Services.Dtos.Requests;
 using Sanai3y.Services.Files;
+using Sanai3y.Services.Notifications;
 
 namespace Sanai3y.Services.Requests;
 
@@ -12,11 +13,16 @@ public class RequestService : IRequestService
 {
     private readonly AppDbContext _db;
     private readonly IFileService _fileService;
+    private readonly INotificationService _notifications;
 
-    public RequestService(AppDbContext db, IFileService fileService)
+    public RequestService(
+        AppDbContext db,
+        IFileService fileService,
+        INotificationService notifications)
     {
         _db = db;
         _fileService = fileService;
+        _notifications = notifications;
     }
 
     public async Task<int> CreateAsync(string customerId, CreateRequestDto dto)
@@ -47,55 +53,57 @@ public class RequestService : IRequestService
         };
 
         var savedUrls = new List<string>();
-        await using var transaction = await _db.Database.BeginTransactionAsync();
-        try
+        List<string> workerIds;
+
+        await using (var transaction = await _db.Database.BeginTransactionAsync())
         {
-            if (dto.Photos != null)
+            try
             {
-                foreach (var file in dto.Photos)
+                if (dto.Photos != null)
                 {
-                    var url = await _fileService.SaveImageAsync(file, false);
-                    savedUrls.Add(url);
-                    request.Photos.Add(new RequestPhoto { Url = url });
+                    foreach (var file in dto.Photos)
+                    {
+                        var url = await _fileService.SaveImageAsync(file, false);
+                        savedUrls.Add(url);
+                        request.Photos.Add(new RequestPhoto { Url = url });
+                    }
                 }
+
+                _db.JobRequests.Add(request);
+                // First save generates the real identity Id for request.Id
+                await _db.SaveChangesAsync();
+
+                // PRO-05 / D6: Only notify Approved, unblocked, and Available workers
+                workerIds = await _db.WorkerProfiles
+                    .Where(w => w.VerificationStatus == VerificationStatus.Approved
+                             && !w.User.IsBlocked
+                             && w.IsAvailable
+                             && w.Professions.Any(p => p.ProfessionId == dto.ProfessionId)
+                             && w.Districts.Any(d => d.DistrictId == dto.DistrictId))
+                    .Select(w => w.UserId)
+                    .ToListAsync();
+
+                await transaction.CommitAsync();
             }
-
-            _db.JobRequests.Add(request);
-            // First save generates the real identity Id for request.Id
-            await _db.SaveChangesAsync();
-
-            // PRO-05 / D6: Only notify Approved, unblocked, and Available workers
-            var workerIds = await _db.WorkerProfiles
-                .Where(w => w.VerificationStatus == VerificationStatus.Approved
-                         && !w.User.IsBlocked
-                         && w.IsAvailable
-                         && w.Professions.Any(p => p.ProfessionId == dto.ProfessionId)
-                         && w.Districts.Any(d => d.DistrictId == dto.DistrictId))
-                .Select(w => w.UserId)
-                .ToListAsync();
-
-            var notifications = workerIds.Select(id => new Notification
+            catch
             {
-                UserId = id,
-                Text = "New job request in your area",
-                Link = $"/requests/{request.Id}",
-                IsRead = false,
-                CreatedAt = now
-            });
-
-            _db.Notifications.AddRange(notifications);
-            await _db.SaveChangesAsync();
-
-            await transaction.CommitAsync();
-            return request.Id;
+                await transaction.RollbackAsync();
+                foreach (var url in savedUrls)
+                    await _fileService.DeleteAsync(url, false);
+                throw;
+            }
         }
-        catch
+
+        // Notify after the commit: a failed push must not roll back the saved request.
+        foreach (var workerId in workerIds)
         {
-            await transaction.RollbackAsync();
-            foreach (var url in savedUrls)
-                await _fileService.DeleteAsync(url, false);
-            throw;
+            await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+                workerId,
+                "New job request in your area",
+                $"/requests/{request.Id}"));
         }
+
+        return request.Id;
     }
     public async Task<List<RequestListItemDto>> GetMyRequestsAsync(string customerId, int page, int pageSize)
     {
@@ -258,6 +266,7 @@ public class RequestService : IRequestService
 
         var isCustomer = request.CustomerId == userId;
         var now = DateTime.UtcNow;
+        string? notifyUserId = null;
 
         if (request.Status == RequestStatus.Open)
         {
@@ -283,18 +292,9 @@ public class RequestService : IRequestService
             {
                 request.AcceptedQuote.Status = QuoteStatus.Withdrawn;
 
-                var notifyUserId = isCustomer
+                notifyUserId = isCustomer
                     ? request.AcceptedQuote.WorkerId
                     : request.CustomerId;
-
-                _db.Notifications.Add(new Notification
-                {
-                    UserId = notifyUserId,
-                    Text = "An agreed job request was cancelled.",
-                    Link = $"/requests/{request.Id}",
-                    IsRead = false,
-                    CreatedAt = now
-                });
             }
         }
         else
@@ -312,6 +312,15 @@ public class RequestService : IRequestService
         catch (DbUpdateConcurrencyException)
         {
             throw new BusinessException("This request was already updated. Please refresh.");
+        }
+
+        // Notify the other party after the commit.
+        if (notifyUserId != null)
+        {
+            await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+                notifyUserId,
+                "An agreed job request was cancelled.",
+                $"/requests/{request.Id}"));
         }
     }
 
@@ -334,17 +343,7 @@ public class RequestService : IRequestService
         request.Status = RequestStatus.Completed;
         request.CompletedAt = now;
 
-        if (request.AcceptedQuote != null)
-        {
-            _db.Notifications.Add(new Notification
-            {
-                UserId = request.AcceptedQuote.WorkerId,
-                Text = "Your job was marked as completed by the customer.",
-                Link = $"/requests/{request.Id}",
-                IsRead = false,
-                CreatedAt = now
-            });
-        }
+        var workerId = request.AcceptedQuote?.WorkerId;
 
         await using var transaction = await _db.Database.BeginTransactionAsync();
         try
@@ -352,10 +351,10 @@ public class RequestService : IRequestService
             await _db.SaveChangesAsync();
 
             // Atomic increment inside the same transaction
-            if (request.AcceptedQuote != null)
+            if (workerId != null)
             {
                 await _db.WorkerProfiles
-                    .Where(w => w.UserId == request.AcceptedQuote.WorkerId)
+                    .Where(w => w.UserId == workerId)
                     .ExecuteUpdateAsync(s => s.SetProperty(
                         w => w.CompletedJobsCount,
                         w => w.CompletedJobsCount + 1));
@@ -372,6 +371,15 @@ public class RequestService : IRequestService
         {
             await transaction.RollbackAsync();
             throw;
+        }
+
+        // Notify after the commit so a failed push cannot roll back the completion.
+        if (workerId != null)
+        {
+            await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+                workerId,
+                "Your job was marked as completed by the customer.",
+                $"/requests/{request.Id}"));
         }
     }
 }
