@@ -27,11 +27,11 @@ public class QuoteServiceConcurrencyTests
             await SeedOpenRequestWithTwoQuotesAsync();
 
         // First accept wins: quote A accepted, request Agreed, quote B Rejected.
-        var quoteService = new QuoteService(_db.CreateContext());
+        var quoteService = TestServices.Quotes(_db.CreateContext());
         await quoteService.AcceptAsync(customerId, quoteAId);
 
         // Second accept on the SAME already-agreed request must be rejected.
-        var secondAttempt = new QuoteService(_db.CreateContext());
+        var secondAttempt = TestServices.Quotes(_db.CreateContext());
         var ex = await Assert.ThrowsAsync<BusinessException>(
             () => secondAttempt.AcceptAsync(customerId, quoteBId));
 

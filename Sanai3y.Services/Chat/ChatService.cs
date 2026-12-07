@@ -4,16 +4,19 @@ using Sanai3y.Data.Entities;
 using Sanai3y.Data.Enums;
 using Sanai3y.Services.Common;
 using Sanai3y.Services.Dtos.Chat;
+using Sanai3y.Services.Notifications;
 
 namespace Sanai3y.Services.Chat;
 
 public class ChatService : IChatService
 {
     private readonly AppDbContext _db;
+    private readonly INotificationService _notifications;
 
-    public ChatService(AppDbContext db)
+    public ChatService(AppDbContext db, INotificationService notifications)
     {
         _db = db;
+        _notifications = notifications;
     }
 
     public async Task<int> GetOrCreateConversationAsync(
@@ -156,6 +159,16 @@ public class ChatService : IChatService
         var senderName = senderId == conversation.CustomerId
             ? conversation.Customer.FullName
             : conversation.Worker.User.FullName;
+
+        // Notify the other member after the message is committed.
+        var recipientId = senderId == conversation.CustomerId
+            ? conversation.Worker.UserId
+            : conversation.CustomerId;
+
+        await BestEffort.RunAsync(() => _notifications.NotifyAsync(
+            recipientId,
+            $"New message from {senderName}.",
+            $"/chats/{conversationId}"));
 
         return new MessageDto
         {
