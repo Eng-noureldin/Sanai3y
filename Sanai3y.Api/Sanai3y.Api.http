@@ -1,4 +1,4 @@
 @Sanai3y.Api_HostAddress = http://localhost:5000
 
-GET {{Sanai3y.Api_HostAddress}}/api/lookups/cities
+GET {{Sanai3y.Api_HostAddress}}/api/cities
 Accept: application/json
