@@ -248,8 +248,8 @@ namespace Sanai3y.Data.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("CancelReason")
-                        .HasMaxLength(500)
-                        .HasColumnType("nvarchar(500)");
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime2");
@@ -294,6 +294,8 @@ namespace Sanai3y.Data.Migrations
 
                     b.HasIndex("ProfessionId");
 
+                    b.HasIndex("Status", "ProfessionId", "DistrictId");
+
                     b.ToTable("JobRequests");
                 });
 
@@ -322,9 +324,9 @@ namespace Sanai3y.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("ConversationId");
-
                     b.HasIndex("SenderId");
+
+                    b.HasIndex("ConversationId", "SentAt");
 
                     b.ToTable("Messages");
                 });
@@ -359,7 +361,7 @@ namespace Sanai3y.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("UserId");
+                    b.HasIndex("UserId", "IsRead");
 
                     b.ToTable("Notifications");
                 });
@@ -424,7 +426,12 @@ namespace Sanai3y.Data.Migrations
                     b.HasIndex("JobRequestId", "WorkerId")
                         .IsUnique();
 
-                    b.ToTable("Quotes");
+                    b.ToTable("Quotes", t =>
+                        {
+                            t.HasCheckConstraint("CK_Quotes_DurationDays", "[DurationDays] > 0");
+
+                            t.HasCheckConstraint("CK_Quotes_Price", "[Price] > 0");
+                        });
                 });
 
             modelBuilder.Entity("Sanai3y.Data.Entities.RequestPhoto", b =>
@@ -491,7 +498,10 @@ namespace Sanai3y.Data.Migrations
 
                     b.HasIndex("WorkerId");
 
-                    b.ToTable("Reviews");
+                    b.ToTable("Reviews", t =>
+                        {
+                            t.HasCheckConstraint("CK_Reviews_Stars", "[Stars] BETWEEN 1 AND 5");
+                        });
                 });
 
             modelBuilder.Entity("Sanai3y.Data.Entities.User", b =>
@@ -518,8 +528,8 @@ namespace Sanai3y.Data.Migrations
 
                     b.Property<string>("FullName")
                         .IsRequired()
-                        .HasMaxLength(150)
-                        .HasColumnType("nvarchar(150)");
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
 
                     b.Property<bool>("IsBlocked")
                         .HasColumnType("bit");

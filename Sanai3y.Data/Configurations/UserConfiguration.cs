@@ -10,7 +10,7 @@ public class UserConfiguration : IEntityTypeConfiguration<User>
     {
         builder.Property(u => u.FullName)
             .IsRequired()
-            .HasMaxLength(150);
+            .HasMaxLength(100);
 
         builder.HasOne(u => u.WorkerProfile)
             .WithOne(w => w.User)

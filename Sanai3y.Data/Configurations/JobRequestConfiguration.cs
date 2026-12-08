@@ -13,7 +13,11 @@ public class JobRequestConfiguration : IEntityTypeConfiguration<JobRequest>
             .HasMaxLength(1000);
 
         builder.Property(r => r.CancelReason)
-            .HasMaxLength(500);
+            .HasMaxLength(300);
+
+        // ERD §5: indexes backing "requests near me" and "my requests".
+        builder.HasIndex(r => new { r.Status, r.ProfessionId, r.DistrictId });
+        builder.HasIndex(r => r.CustomerId);
 
         // Optimistic Concurrency check using RowVersion
         builder.Property(r => r.RowVersion)
