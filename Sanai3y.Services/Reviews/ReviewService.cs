@@ -67,12 +67,11 @@ public class ReviewService : IReviewService
             CreatedAt = DateTime.UtcNow
         };
 
-        var newRatingCount = worker.RatingCount + 1;
-        worker.AvgRating =
-            ((worker.AvgRating * worker.RatingCount) + dto.Stars) / newRatingCount;
-        worker.RatingCount = newRatingCount;
-
         _db.Reviews.Add(review);
+        await _db.SaveChangesAsync();
+
+        // AI Context rule 6: AvgRating is recalculated (rounded to 1 decimal) from visible reviews.
+        await RatingCalculator.RecalculateAsync(_db, worker.UserId);
         await _db.SaveChangesAsync();
 
         return review.Id;
