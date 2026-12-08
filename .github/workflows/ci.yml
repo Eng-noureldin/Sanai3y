@@ -7,8 +7,25 @@ on:
     branches: [ main ]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2022-latest
+        env:
+          ACCEPT_EULA: "Y"
+          MSSQL_SA_PASSWORD: "Sanai3y_Ci_123!"
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P Sanai3y_Ci_123! -C -Q 'SELECT 1' -b"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+
+    env:
+      Sanai3yTests__ConnectionString: "Server=localhost,1433;Database=Sanai3yTestsDb;User Id=sa;Password=Sanai3y_Ci_123!;TrustServerCertificate=True"
 
     steps:
       # 1. Checkout the repository code
@@ -25,6 +42,14 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore Sanai3y.sln
 
-      # 4. Build the entire solution
+      # 4. Build the entire solution (Razor views are compiled here too)
       - name: Build solution
         run: dotnet build Sanai3y.sln --no-restore --configuration Release
+
+      # 5. Run the test suite against the SQL Server service above
+      - name: Run tests
+        run: dotnet test Sanai3y.Tests/Sanai3y.Tests.csproj --no-build --configuration Release --nologo
+
+      # 6. Flag known-vulnerable NuGet packages
+      - name: Check vulnerable packages
+        run: dotnet list Sanai3y.sln package --vulnerable --include-transitive
