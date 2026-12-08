@@ -273,7 +273,7 @@ public class RequestService : IRequestService
         if (agreedOrCompleted && (isCustomer || isAcceptedWorker))
         {
             dto.CustomerPhone = request.Customer.PhoneNumber;
-            dto.WorkerPhone = acceptedWorker?.PhoneNumber;
+            dto.AcceptedWorkerPhone = acceptedWorker?.PhoneNumber;
         }
 
         return dto;

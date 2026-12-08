@@ -45,4 +45,7 @@ public static class TestServices
     public static Services.Admin.AdminService Admin(AppDbContext db) =>
         new(db, new StubFileService(), Notifications(db),
             NullLogger<Services.Admin.AdminService>.Instance);
+
+    public static Services.Workers.WorkerService Workers(AppDbContext db) =>
+        new(db, new StubFileService());
 }
