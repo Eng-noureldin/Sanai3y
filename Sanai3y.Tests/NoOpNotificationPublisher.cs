@@ -1,7 +1,9 @@
-using Microsoft.EntityFrameworkCore;
 using Sanai3y.Data;
 using Sanai3y.Services.Dtos.Notifications;
+using Sanai3y.Services.Files;
 using Sanai3y.Services.Notifications;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Sanai3y.Tests;
 
@@ -15,6 +17,21 @@ public sealed class NoOpNotificationPublisher : INotificationPublisher
 }
 
 /// <summary>
+/// File service stub for tests that never touch uploads. Throws if a document is requested,
+/// which is what an admin test hitting a seeded placeholder path would otherwise do.
+/// </summary>
+public sealed class StubFileService : IFileService
+{
+    public Task<string> SaveImageAsync(IFormFile file, bool isPrivate) =>
+        Task.FromResult("stub.jpg");
+
+    public Task<(Stream FileStream, string ContentType)> OpenPrivateAsync(string relativePath) =>
+        Task.FromResult<(Stream, string)>((new MemoryStream(), "application/octet-stream"));
+
+    public Task DeleteAsync(string relativePath, bool isPrivate) => Task.CompletedTask;
+}
+
+/// <summary>
 /// Builds the services under test with their real dependencies, minus SignalR.
 /// </summary>
 public static class TestServices
@@ -24,4 +41,8 @@ public static class TestServices
 
     public static Services.Quotes.QuoteService Quotes(AppDbContext db) =>
         new(db, Notifications(db));
+
+    public static Services.Admin.AdminService Admin(AppDbContext db) =>
+        new(db, new StubFileService(), Notifications(db),
+            NullLogger<Services.Admin.AdminService>.Instance);
 }

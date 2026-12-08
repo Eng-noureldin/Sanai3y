@@ -17,6 +17,7 @@ using Sanai3y.Services.Requests;
 using Sanai3y.Services.Workers;
 using Sanai3y.Api.Workers;
 using Sanai3y.Services.Reviews;
+using Sanai3y.Services.Admin;
 using Sanai3y.Services.Chat;
 using Sanai3y.Services.Notifications;
 using Sanai3y.Api.Hubs;
@@ -148,6 +149,7 @@ builder.Services.AddScoped<IWorkerService, WorkerService>();
 builder.Services.AddScoped<IRequestService, RequestService>();
 builder.Services.AddScoped<IQuoteService, QuoteService>();
 builder.Services.AddScoped<IReviewService, ReviewService>();
+builder.Services.AddScoped<IAdminService, AdminService>();
 
 // Chat & Notifications
 builder.Services.AddScoped<IChatService, ChatService>();
