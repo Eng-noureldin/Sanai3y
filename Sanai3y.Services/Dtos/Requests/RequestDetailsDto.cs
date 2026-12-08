@@ -16,7 +16,7 @@ public class RequestDetailsDto
     public string CustomerName { get; set; } = string.Empty;
     public string? CustomerPhone { get; set; }
     public string? WorkerName { get; set; }
-    public string? WorkerPhone { get; set; }
+    public string? AcceptedWorkerPhone { get; set; }
 
     public List<RequestQuoteDto> Quotes { get; set; } = new();
 }

@@ -11,6 +11,11 @@ public class WorkerProfileDto
     public List<string> Districts { get; set; } = new();
     public List<string> Professions { get; set; } = new();
 
+    // Raw ids so the profile edit form can preselect the current values.
+    public int CityId { get; set; }
+    public List<int> DistrictIds { get; set; } = new();
+    public List<int> ProfessionIds { get; set; } = new();
+
     public int ExperienceYears { get; set; }
     public decimal AvgRating { get; set; }
     public int RatingCount { get; set; }
