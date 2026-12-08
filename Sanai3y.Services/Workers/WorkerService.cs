@@ -182,6 +182,14 @@ public class WorkerService : IWorkerService
                     .Select(p => p.Profession.Name)
                     .ToList(),
 
+                CityId = w.CityId,
+                DistrictIds = w.Districts
+                    .Select(d => d.DistrictId)
+                    .ToList(),
+                ProfessionIds = w.Professions
+                    .Select(p => p.ProfessionId)
+                    .ToList(),
+
                 ExperienceYears = w.ExperienceYears,
                 AvgRating = w.AvgRating,
                 RatingCount = w.RatingCount,

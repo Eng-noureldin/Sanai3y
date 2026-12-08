@@ -17,6 +17,10 @@ public class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.Property(r => r.Comment)
             .HasMaxLength(500);
 
+        // ERD §5 check constraint.
+        builder.ToTable(t =>
+            t.HasCheckConstraint("CK_Reviews_Stars", "[Stars] BETWEEN 1 AND 5"));
+
         builder.HasOne(r => r.JobRequest)
             .WithOne(j => j.Review)
             .HasForeignKey<Review>(r => r.JobRequestId)
