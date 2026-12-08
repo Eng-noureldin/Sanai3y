@@ -5,8 +5,9 @@ using Sanai3y.Data.Enums;
 namespace Sanai3y.Tests;
 
 /// <summary>
-/// Builds the small graph every quote test needs: one city, district, profession,
-/// one customer, two approved workers, one Open request and one Pending quote each.
+/// Builds the small graph every service test needs: a city, district and profession, some users,
+/// and optionally an Open request with two Pending quotes. Every call gets a unique suffix so that
+/// multiple tests can seed into the shared SQL Server test database without clashing.
 /// </summary>
 public static class TestData
 {
@@ -16,25 +17,18 @@ public static class TestData
                               int quoteAId, int quoteBId, int requestId)>
         CreateOpenRequestWithTwoQuotesAsync(AppDbContext db)
     {
-        var city = new City { Name = "Test City", IsActive = true };
-        var district = new District { Name = "Test District", IsActive = true, City = city };
-        var profession = new Profession { Name = "Test Plumbing", IsActive = true };
+        var (city, district, profession) = await CreateLookupsAsync(db);
 
-        db.Cities.Add(city);
-        db.Districts.Add(district);
-        db.Professions.Add(profession);
-        await db.SaveChangesAsync();
-
-        var customer = NewUser("customer@test.local", "Test Customer", UserRole.Customer);
-        var workerA = NewUser("worker.a@test.local", "Worker A", UserRole.Worker);
-        var workerB = NewUser("worker.b@test.local", "Worker B", UserRole.Worker);
+        var customer = NewUser("customer", "Test Customer", UserRole.Customer);
+        var workerA = NewUser("worker.a", "Worker A", UserRole.Worker);
+        var workerB = NewUser("worker.b", "Worker B", UserRole.Worker);
 
         db.Users.AddRange(customer, workerA, workerB);
         await db.SaveChangesAsync();
 
         db.WorkerProfiles.AddRange(
-            NewWorkerProfile(workerA, city, profession, district),
-            NewWorkerProfile(workerB, city, profession, district));
+            NewWorkerProfile(workerA, city, profession, district, VerificationStatus.Approved),
+            NewWorkerProfile(workerB, city, profession, district, VerificationStatus.Approved));
         await db.SaveChangesAsync();
 
         var request = new JobRequest
@@ -60,17 +54,73 @@ public static class TestData
         return (customer.Id, workerA.Id, workerB.Id, quoteA.Id, quoteB.Id, request.Id);
     }
 
-    private static User NewUser(string email, string fullName, UserRole role) => new()
+    /// <summary>Creates a city, one district under it, and one profession. All active.</summary>
+    public static async Task<(City city, District district, Profession profession)>
+        CreateLookupsAsync(AppDbContext db)
     {
-        UserName = email,
-        Email = email,
+        var suffix = Unique();
+
+        var city = new City { Name = "Test City " + suffix, IsActive = true };
+        var district = new District { Name = "Test District " + suffix, IsActive = true, City = city };
+        var profession = new Profession { Name = "Test Profession " + suffix, IsActive = true };
+
+        db.Cities.Add(city);
+        db.Districts.Add(district);
+        db.Professions.Add(profession);
+        await db.SaveChangesAsync();
+
+        return (city, district, profession);
+    }
+
+    /// <summary>
+    /// Creates a worker in the given verification state, with a city/district/profession,
+    /// ready for approval/rejection tests. Returns the worker's user id.
+    /// </summary>
+    public static async Task<string> CreateWorkerAsync(
+        AppDbContext db,
+        VerificationStatus status = VerificationStatus.Pending)
+    {
+        var (city, district, profession) = await CreateLookupsAsync(db);
+
+        var worker = NewUser("worker", "Pending Worker", UserRole.Worker);
+        db.Users.Add(worker);
+        await db.SaveChangesAsync();
+
+        var profile = NewWorkerProfile(worker, city, profession, district, status);
+        profile.IdPhotoPath = "test-id.jpg";
+        profile.SelfiePath = "test-selfie.jpg";
+        db.WorkerProfiles.Add(profile);
+        await db.SaveChangesAsync();
+
+        return worker.Id;
+    }
+
+    /// <summary>Creates a customer. Returns the user id.</summary>
+    public static async Task<string> CreateCustomerAsync(AppDbContext db)
+    {
+        var customer = NewUser("customer", "Test Customer", UserRole.Customer);
+        db.Users.Add(customer);
+        await db.SaveChangesAsync();
+        return customer.Id;
+    }
+
+    private static string Unique() => Guid.NewGuid().ToString("N")[..8];
+
+    private static User NewUser(string prefix, string fullName, UserRole role) => new()
+    {
+        UserName = $"{prefix}.{Unique()}@test.local",
+        Email = $"{prefix}.{Unique()}@test.local",
         FullName = fullName,
         Role = role,
         CreatedAt = Now
     };
 
     private static WorkerProfile NewWorkerProfile(
-        User worker, City city, Profession profession, District district)
+        User worker,
+        City city,
+        Profession profession,
+        District district,
+        VerificationStatus status)
     {
         var profile = new WorkerProfile
         {
@@ -79,7 +129,7 @@ public static class TestData
             Bio = "Test worker",
             ExperienceYears = 5,
             IsAvailable = true,
-            VerificationStatus = VerificationStatus.Approved,
+            VerificationStatus = status,
             CompletedJobsCount = 0,
             AvgRating = 0m,
             RatingCount = 0
