@@ -4,6 +4,6 @@ namespace Sanai3y.Services.Dtos.Requests;
 
 public class CancelRequestDto
 {
-    [MaxLength(500, ErrorMessage = "Cancellation reason cannot exceed 500 characters.")]
+    [MaxLength(300, ErrorMessage = "Cancellation reason cannot exceed 300 characters.")]
     public string? Reason { get; set; }
 }
