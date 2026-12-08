@@ -182,7 +182,8 @@ using (var scope = app.Services.CreateScope())
     {
         var context = services.GetRequiredService<AppDbContext>();
         var userManager = services.GetRequiredService<UserManager<User>>();
-        await DbSeeder.SeedAsync(context, userManager, roleManager);
+        var env = services.GetRequiredService<IWebHostEnvironment>();
+        await DbSeeder.SeedAsync(context, userManager, roleManager, env.ContentRootPath, env.WebRootPath);
     }
 }
 
