@@ -1404,11 +1404,12 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .upload-ico { font-size: 28px; }
 
 .photo-previews {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     gap: .75rem;
     margin-top: .9rem;
 }
+.photo-previews > * { width: 112px; flex: 0 0 auto; }
 .photo-thumb {
     position: relative;
     margin: 0;
@@ -2053,7 +2054,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     .profile-grid { grid-template-columns: 1fr; }
     .profile-hero { flex-direction: column; align-items: flex-start; }
     .create-layout { grid-template-columns: 1fr; }
-    .photo-previews { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .photo-previews > * { width: 88px; }
     .request-card { flex-direction: column; }
     .req-cta { min-width: 0; width: 100%; }
     .details-layout { grid-template-columns: 1fr; }
