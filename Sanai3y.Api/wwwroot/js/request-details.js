@@ -467,7 +467,7 @@
     async function startChat(workerId) {
         try {
             const result = await global.SanaiApi.post(`/api/requests/${state.id}/chat`, workerId ? { workerId } : {});
-            global.location.href = `/chats/${result.conversationId}`;
+            global.location.href = `/chats/${result.conversationId}?request=${state.id}`;
         } catch (err) {
             toast(errorMessage(err), 'error');
         }
