@@ -1,0 +1,47 @@
+@{
+    ViewData["Title"] = "مراجعة توثيق الفنيين";
+    ViewData["AdminPage"] = "workers";
+}
+
+<div class="container page">
+    <div class="admin-shell">
+        <partial name="_AdminNav" />
+
+        <div class="admin-body stack">
+            <div class="page-head">
+                <div>
+                    <h1 class="mb-1">مراجعة توثيق الفنيين</h1>
+                    <p class="lead mb-0">راجع مستندات الفنيين الجدد واعتمد من يكمل بياناته بشكل سليم.</p>
+                </div>
+                <span class="pill pill-pending" id="pending-count">—</span>
+            </div>
+
+            <div class="alert alert-error" id="workers-error" hidden></div>
+
+            <div class="stack" id="pending-list"></div>
+
+            <div class="empty is-hidden" id="pending-empty">
+                <div class="empty-ico" aria-hidden="true">✅</div>
+                <h3>لا توجد طلبات توثيق معلّقة</h3>
+                <p class="mb-0">تمت مراجعة كل الطلبات المقدمة. سيظهر هنا أي طلب جديد فور إرساله.</p>
+            </div>
+
+            <div class="pager" id="pending-pager" hidden></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="worker-modal" hidden>
+    <div class="modal-backdrop" data-close-worker-modal></div>
+    <div class="modal-card card card-lg admin-modal-card" role="dialog" aria-modal="true" aria-labelledby="worker-modal-title">
+        <div class="card-head">
+            <h3 class="mb-0" id="worker-modal-title">مراجعة وثائق الفني</h3>
+            <button type="button" class="icon-btn" data-close-worker-modal aria-label="إغلاق">✕</button>
+        </div>
+        <div id="worker-modal-body"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-workers.js" asp-append-version="true"></script>
+}

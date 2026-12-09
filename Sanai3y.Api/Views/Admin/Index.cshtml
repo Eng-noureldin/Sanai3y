@@ -1,0 +1,69 @@
+@{
+    ViewData["Title"] = "لوحة التحكم";
+    ViewData["AdminPage"] = "dashboard";
+}
+
+<div class="container page">
+    <div class="admin-shell">
+        <partial name="_AdminNav" />
+
+        <div class="admin-body stack">
+            <div class="admin-hero">
+                <div>
+                    <h1 class="mb-1">لوحة التحكم الرئيسية</h1>
+                    <p class="muted mb-0">نظرة شاملة على نمو المنصة وحالة الطلبات واستحقاقات التوثيق.</p>
+                </div>
+                <span class="pill pill-mint" id="hero-date">—</span>
+            </div>
+
+            <div class="alert alert-error" id="stats-error" hidden></div>
+
+            <div class="kpi-row admin-kpis" id="admin-kpis">
+                <div class="kpi"><div class="kpi-top"><span class="kpi-label">إجمالي المستخدمين</span><span class="kpi-ico">👥</span></div><strong class="kpi-value" id="k-users">—</strong><span class="kpi-foot" id="k-users-sub">—</span></div>
+                <div class="kpi"><div class="kpi-top"><span class="kpi-label">الفنيون المعتمدون</span><span class="kpi-ico">🛠️</span></div><strong class="kpi-value" id="k-approved">—</strong><span class="kpi-foot">معتمد وجاهز للعمل</span></div>
+                <div class="kpi warn"><div class="kpi-top"><span class="kpi-label">توثيق بانتظار المراجعة</span><span class="kpi-ico">🛡️</span></div><strong class="kpi-value" id="k-pending">—</strong><span class="kpi-foot">يحتاج قرارًا</span></div>
+                <div class="kpi danger"><div class="kpi-top"><span class="kpi-label">حسابات محظورة</span><span class="kpi-ico">⛔</span></div><strong class="kpi-value" id="k-blocked">—</strong><span class="kpi-foot">موقوفة عن النشاط</span></div>
+                <div class="kpi"><div class="kpi-top"><span class="kpi-label">طلبات الصيانة</span><span class="kpi-ico">📋</span></div><strong class="kpi-value" id="k-requests">—</strong><span class="kpi-foot" id="k-requests-sub">—</span></div>
+                <div class="kpi"><div class="kpi-top"><span class="kpi-label">عروض الأسعار</span><span class="kpi-ico">💬</span></div><strong class="kpi-value" id="k-quotes">—</strong><span class="kpi-foot" id="k-quotes-sub">—</span></div>
+            </div>
+
+            <div class="admin-grid">
+                <section class="card">
+                    <div class="card-head">
+                        <h3 class="mb-0">حالات طلبات الصيانة</h3>
+                        <span class="muted tiny">إجمالي الطلبات الموثقة على المنصة</span>
+                    </div>
+                    <div class="status-bars" id="status-bars"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-head">
+                        <h3 class="mb-0">آخر المستخدمين</h3>
+                        <a class="btn btn-link btn-sm" asp-controller="Admin" asp-action="Users">عرض الكل</a>
+                    </div>
+                    <div class="stack-sm" id="recent-users"></div>
+                    <div class="empty is-hidden" id="recent-empty"><p class="mb-0">لا توجد بيانات.</p></div>
+                </section>
+            </div>
+
+            <div class="grid grid-3">
+                <a class="card admin-shortcut" asp-controller="Admin" asp-action="Workers">
+                    <span class="admin-shortcut-ico" aria-hidden="true">🛡️</span>
+                    <div><strong>مراجعة التوثيق</strong><span class="muted small">اعتمد أو ارفض طلبات الفنيين الجدد.</span></div>
+                </a>
+                <a class="card admin-shortcut" asp-controller="Admin" asp-action="Lookups">
+                    <span class="admin-shortcut-ico" aria-hidden="true">🗂️</span>
+                    <div><strong>إدارة البيانات الجغرافية</strong><span class="muted small">أضف محافظات ومناطق وتخصصات جديدة.</span></div>
+                </a>
+                <a class="card admin-shortcut" asp-controller="Admin" asp-action="Reviews">
+                    <span class="admin-shortcut-ico" aria-hidden="true">⭐</span>
+                    <div><strong>مراجعة التقييمات</strong><span class="muted small">راجع الشكاوى وأخفِ التقييمات المسيئة.</span></div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-dashboard.js" asp-append-version="true"></script>
+}

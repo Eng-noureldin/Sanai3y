@@ -1,0 +1,68 @@
+@{
+    ViewData["Title"] = "المستخدمون والفنيون";
+    ViewData["AdminPage"] = "users";
+}
+
+<div class="container page">
+    <div class="admin-shell">
+        <partial name="_AdminNav" />
+
+        <div class="admin-body stack">
+            <div class="page-head">
+                <div>
+                    <h1 class="mb-1">المستخدمون والفنيون</h1>
+                    <p class="lead mb-0">ابحث في الحسابات، وطبّق الحظر على من يخالف سياسة المنصة.</p>
+                </div>
+            </div>
+
+            <div class="admin-toolbar">
+                <form class="search-inline" id="users-search-form">
+                    <input class="input" type="search" id="users-search" placeholder="ابحث بالاسم أو البريد الإلكتروني…" aria-label="بحث" />
+                    <button class="btn btn-primary btn-sm" type="submit">بحث</button>
+                </form>
+                <div class="tabs" id="role-tabs">
+                    <button type="button" class="active" data-role="">الكل</button>
+                    <button type="button" data-role="Customer">العملاء</button>
+                    <button type="button" data-role="Worker">الفنيون</button>
+                    <button type="button" data-role="Admin">المديرون</button>
+                </div>
+            </div>
+
+            <div class="alert alert-error" id="users-error" hidden></div>
+
+            <div class="table-wrap card">
+                <table class="data-table" id="users-table">
+                    <thead>
+                        <tr>
+                            <th>المستخدم</th>
+                            <th>البريد الإلكتروني</th>
+                            <th>الدور</th>
+                            <th>الحالة</th>
+                            <th>تاريخ التسجيل</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+                <div class="table-empty is-hidden" id="users-empty">لا توجد نتائج مطابقة.</div>
+            </div>
+
+            <div class="pager" id="users-pager" hidden></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="block-modal" hidden>
+    <div class="modal-backdrop" data-close-block-modal></div>
+    <div class="modal-card card card-lg" role="dialog" aria-modal="true" aria-labelledby="block-modal-title">
+        <div class="card-head">
+            <h3 class="mb-0" id="block-modal-title">حظر المستخدم</h3>
+            <button type="button" class="icon-btn" data-close-block-modal aria-label="إغلاق">✕</button>
+        </div>
+        <div id="block-modal-body"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-users.js" asp-append-version="true"></script>
+}
