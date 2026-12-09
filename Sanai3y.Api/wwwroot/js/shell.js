@@ -119,12 +119,30 @@
         });
     }
 
+    // ------------------------------------------------------ admin badge
+
+    // Admins see a live count of workers waiting for verification in the admin nav.
+    async function refreshAdminBadge() {
+        const badge = $('#nav-pending-count');
+        if (!badge || !global.SanaiSession.hasRole('Admin')) return;
+        try {
+            const stats = await global.SanaiApi.get('/api/admin/stats');
+            if (stats && stats.pendingVerifications > 0) {
+                badge.hidden = false;
+                badge.textContent = global.SanaiUi.formatNumber(stats.pendingVerifications);
+            } else {
+                badge.hidden = true;
+            }
+        } catch { /* non-blocking */ }
+    }
+
     function init() {
         wireDropdown();
         wireMobileNav();
         applyAuth();
         markActive();
-        global.addEventListener('sanai3y:auth', applyAuth);
+        refreshAdminBadge();
+        global.addEventListener('sanai3y:auth', () => { applyAuth(); refreshAdminBadge(); });
     }
 
     if (document.readyState === 'loading') {

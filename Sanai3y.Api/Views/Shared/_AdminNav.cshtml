@@ -1,0 +1,36 @@
+@{
+    var current = (ViewData["AdminPage"] as string) ?? "dashboard";
+}
+
+<aside class="admin-nav card">
+    <div class="admin-nav-head">
+        <span class="admin-brand" aria-hidden="true">ص</span>
+        <div>
+            <strong>لوحة التحكم</strong>
+            <span class="muted tiny">إدارة منصة صنايعي</span>
+        </div>
+    </div>
+
+    <nav aria-label="تنقل لوحة التحكم">
+        <a asp-controller="Admin" asp-action="Index" class="@(current == "dashboard" ? "active" : null)">
+            <span aria-hidden="true">▦</span> لوحة التحكم
+        </a>
+        <a asp-controller="Admin" asp-action="Workers" class="@(current == "workers" ? "active" : null)">
+            <span aria-hidden="true">🛡️</span> مراجعة توثيق الفنيين
+            <span class="pill pill-pending tiny" id="nav-pending-count" hidden></span>
+        </a>
+        <a asp-controller="Admin" asp-action="Users" class="@(current == "users" ? "active" : null)">
+            <span aria-hidden="true">👥</span> المستخدمون والفنيون
+        </a>
+        <a asp-controller="Admin" asp-action="Lookups" class="@(current == "lookups" ? "active" : null)">
+            <span aria-hidden="true">🗂️</span> المحافظات والمناطق
+        </a>
+        <a asp-controller="Admin" asp-action="Reviews" class="@(current == "reviews" ? "active" : null)">
+            <span aria-hidden="true">⭐</span> التقييمات والشكاوى
+        </a>
+    </nav>
+
+    <div class="admin-nav-foot muted tiny">
+        <span class="dot-online" aria-hidden="true"></span> النظام متصل
+    </div>
+</aside>

@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "التقييمات والشكاوى";
+    ViewData["AdminPage"] = "reviews";
+}
+
+<div class="container page">
+    <div class="admin-shell">
+        <partial name="_AdminNav" />
+
+        <div class="admin-body stack">
+            <div class="page-head">
+                <div>
+                    <h1 class="mb-1">التقييمات والشكاوى</h1>
+                    <p class="lead mb-0">راجع تقييمات العملاء وأخفِ ما يخالف سياسة المحتوى.</p>
+                </div>
+            </div>
+
+            <div class="alert alert-error" id="reviews-error" hidden></div>
+
+            <div class="stack" id="reviews-list"></div>
+
+            <div class="empty is-hidden" id="reviews-empty">
+                <div class="empty-ico" aria-hidden="true">⭐</div>
+                <h3>لا توجد تقييمات بعد</h3>
+                <p class="mb-0">ستظهر هنا تقييمات العملاء بعد إتمام أول الطلبات.</p>
+            </div>
+
+            <div class="pager" id="reviews-pager" hidden></div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="hide-modal" hidden>
+    <div class="modal-backdrop" data-close-hide-modal></div>
+    <div class="modal-card card card-lg" role="dialog" aria-modal="true" aria-labelledby="hide-modal-title">
+        <div class="card-head">
+            <h3 class="mb-0" id="hide-modal-title">إخفاء التقييم</h3>
+            <button type="button" class="icon-btn" data-close-hide-modal aria-label="إغلاق">✕</button>
+        </div>
+        <div id="hide-modal-body"></div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-reviews.js" asp-append-version="true"></script>
+}
