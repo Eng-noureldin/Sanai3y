@@ -535,7 +535,7 @@ input, select, textarea { font-family: inherit; }
 .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
 .stars { color: var(--star); font-size: 13px; letter-spacing: .05em; }
-.stars .empty { color: #d8dccf; }
+.stars .star-off { color: #d8dccf; }
 
 /* ---------------------------------------------------------------- Forms */
 
@@ -702,6 +702,7 @@ input, select, textarea { font-family: inherit; }
 .toast.info { border-inline-start: 4px solid var(--mint); }
 
 .empty {
+    display: block;
     text-align: center;
     padding: 2.5rem 1rem;
     color: var(--muted);
@@ -2010,6 +2011,17 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .review-admin-meta { display: flex; align-items: center; gap: .5rem; }
 .review-admin-comment { margin: .6rem 0 0; font-size: 13.5px; color: var(--ink); line-height: 1.8; }
 .review-admin-foot { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .6rem; padding-top: .6rem; border-top: 1px solid var(--border); }
+
+.error-page { max-width: 560px; margin-inline: auto; }
+.error-page .error-code {
+    font-family: var(--font-head);
+    font-size: 64px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--secondary);
+    margin-bottom: .5rem;
+}
+.error-page .row { margin-top: 1.25rem; }
 
 /* ------------------------------------------------------------- Responsive */
 

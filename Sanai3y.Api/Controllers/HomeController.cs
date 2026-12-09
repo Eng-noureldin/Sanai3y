@@ -14,9 +14,13 @@ public class HomeController : Controller
         return View();
     }
 
+    // Friendly error page for browser requests. The status-code middleware sets ViewData["Code"];
+    // a direct visit without one falls back to a generic 500 message.
+    [HttpGet]
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    public IActionResult Error(int? code)
     {
+        ViewData["Code"] = code ?? 500;
         return View();
     }
 }

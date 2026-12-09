@@ -244,6 +244,26 @@ app.UseCors("ClientPolicy");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// API and hub requests keep their status codes; browser page requests get a friendly
+// Arabic error page instead of an empty body.
+app.UseStatusCodePages(async context =>
+{
+    var http = context.HttpContext;
+    var path = http.Request.Path;
+
+    if (path.StartsWithSegments("/api") || path.StartsWithSegments("/hubs"))
+        return;
+
+    if (http.Response.HasStarted || http.Response.StatusCode < 400)
+        return;
+
+    // Already on the error page? Do not loop.
+    if (path.StartsWithSegments("/home/error"))
+        return;
+
+    http.Response.Redirect($"/home/error?code={http.Response.StatusCode}");
+});
+
 // API controllers use [Route("api/...")]; MVC page controllers (e.g. HomeController) use the
 // conventional {controller}/{action}/{id?} route. MapControllers keeps the attribute-routed API.
 app.MapControllers();
