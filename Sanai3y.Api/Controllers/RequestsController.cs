@@ -7,17 +7,18 @@ namespace Sanai3y.Api.Controllers;
 /// Customer request pages. The [Authorize] attributes on these actions redirect
 /// guests to the login page; the matching API actions remain the real guard.
 /// </summary>
+[Route("requests")]
 public class RequestsController : Controller
 {
     [Authorize(Roles = "Customer")]
-    [HttpGet]
+    [HttpGet("create")]
     public IActionResult Create()
     {
         return View();
     }
 
     [Authorize(Roles = "Customer")]
-    [HttpGet]
+    [HttpGet("mine")]
     public IActionResult Mine()
     {
         return View();

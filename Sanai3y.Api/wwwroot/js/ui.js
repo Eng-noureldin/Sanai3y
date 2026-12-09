@@ -160,13 +160,28 @@
         Approved:   { label: 'معتمد',        cls: 'pill-completed' }
     };
 
-    function statusBadge(status) {
-        const meta = statusMeta[status] || { label: status || '—', cls: 'pill-muted' };
+    // QuoteStatus / VerificationStatus may arrive as numbers on some endpoints.
+    const numericStatus = {
+        1: 'Pending', 2: 'Accepted', 3: 'Rejected', 4: 'Withdrawn'
+    };
+
+    function normalizeStatus(status, kind) {
+        if (typeof status === 'number') {
+            if (kind === 'quote') return numericStatus[status] || String(status);
+            return String(status);
+        }
+        return status;
+    }
+
+    function statusBadge(status, kind) {
+        const key = normalizeStatus(status, kind);
+        const meta = statusMeta[key] || { label: key || '—', cls: 'pill-muted' };
         return el('span', { class: `pill ${meta.cls}` }, meta.label);
     }
 
-    function statusLabel(status) {
-        return (statusMeta[status] || {}).label || status || '';
+    function statusLabel(status, kind) {
+        const key = normalizeStatus(status, kind);
+        return (statusMeta[key] || {}).label || key || '';
     }
 
     function stars(rating) {
@@ -305,7 +320,7 @@
     const Ui = {
         el, clear, $, $$,
         formatDate, formatDateTime, formatNumber, formatMoney, timeAgo, countdown, parseDate,
-        statusBadge, statusLabel, statusMeta, stars,
+        statusBadge, statusLabel, statusMeta, stars, normalizeStatus,
         label, hasArabic,
         avatar, resolveImage,
         toast, setBusy, alert, errorMessage, emptyState, starPicker, firstFieldError

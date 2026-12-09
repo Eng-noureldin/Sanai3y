@@ -1,0 +1,83 @@
+@{
+    ViewData["Title"] = "تفاصيل الطلب";
+    var requestId = ViewData["RequestId"];
+}
+
+<div class="container page" id="request-details" data-request-id="@requestId">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <a asp-controller="Requests" asp-action="Mine" data-role="Customer">طلباتي</a>
+        <a asp-controller="Worker" asp-action="Nearby" data-role="Worker">طلبات متاحة</a>
+        <span class="sep">/</span>
+        <span>تفاصيل الطلب</span>
+    </nav>
+
+    <div class="alert alert-error" id="details-error" hidden></div>
+
+    <div class="details-loading" id="details-loading">
+        <div class="card"><div class="skeleton" style="height:40px;width:60%;"></div></div>
+        <div class="card"><div class="skeleton" style="height:160px;"></div></div>
+    </div>
+
+    <div id="details-content" hidden>
+        <header class="details-header">
+            <div class="details-status" id="details-status"></div>
+            <h1 id="details-title">—</h1>
+            <div class="details-sub muted small">
+                <span id="details-id"></span>
+                <span aria-hidden="true">•</span>
+                <span>نُشر <span id="details-created"></span></span>
+            </div>
+        </header>
+
+        <div class="details-banner" id="details-banner" hidden></div>
+
+        <div class="details-layout">
+            <div class="stack" id="details-main">
+                <section class="card">
+                    <h3 class="card-title">بيانات الطلب</h3>
+                    <div class="info-grid" id="info-grid"></div>
+                    <hr class="divider" />
+                    <h4>وصف المشكلة</h4>
+                    <p class="leading-relaxed" id="details-description">—</p>
+                    <div class="photo-strip" id="details-photos"></div>
+                </section>
+
+                <section class="card" id="quotes-section">
+                    <div class="card-head">
+                        <h3 class="mb-0">عروض الأسعار المقدمة</h3>
+                        <span class="pill pill-mint" id="quotes-count">0</span>
+                    </div>
+                    <div class="stack" id="quotes-list"></div>
+                    <div class="empty is-hidden" id="quotes-empty">
+                        <h3>لا توجد عروض بعد</h3>
+                        <p class="mb-0">سيصلك إشعار فور وصول عروض من الفنيين في منطقتك.</p>
+                    </div>
+                </section>
+
+                <section class="card" id="review-section" hidden>
+                    <h3 class="card-title">تقييم الحرفي</h3>
+                    <div id="review-body"></div>
+                </section>
+            </div>
+
+            <aside class="stack details-aside" id="details-aside"></aside>
+        </div>
+    </div>
+
+    <div class="modal" id="modal" hidden>
+        <div class="modal-backdrop" data-close-modal></div>
+        <div class="modal-card card card-lg" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="card-head">
+                <h3 class="mb-0" id="modal-title">تأكيد</h3>
+                <button type="button" class="icon-btn" data-close-modal aria-label="إغلاق">✕</button>
+            </div>
+            <div id="modal-body"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/request-details.js" asp-append-version="true"></script>
+}
