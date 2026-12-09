@@ -82,24 +82,25 @@ public static class DbSeeder
         }
 
         // 2. Lookups (Cities, Districts, Professions)
+        //    Lookup names are display data shown directly in the UI, so they are seeded in Arabic.
         if (!await context.Cities.AnyAsync())
         {
             var newCairo = new City
             {
-                Name = "New Cairo",
+                Name = "القاهرة الجديدة",
                 IsActive = true,
                 Districts = new List<District>
                 {
-                    new() { Name = "First Settlement", IsActive = true },
-                    new() { Name = "Fifth Settlement", IsActive = true },
-                    new() { Name = "El Rehab", IsActive = true },
-                    new() { Name = "Madinaty", IsActive = true }
+                    new() { Name = "التجمع الأول", IsActive = true },
+                    new() { Name = "التجمع الخامس", IsActive = true },
+                    new() { Name = "الرحاب", IsActive = true },
+                    new() { Name = "مدينتي", IsActive = true }
                 }
             };
 
             var nasrCity = new City
             {
-                Name = "Nasr City",
+                Name = "مدينة نصر",
                 IsActive = false
             };
 
@@ -107,28 +108,28 @@ public static class DbSeeder
 
             var professions = new List<Profession>
             {
-                new() { Name = "Plumbing", IsActive = true },
-                new() { Name = "Electrical", IsActive = true },
-                new() { Name = "Carpentry", IsActive = true },
-                new() { Name = "AC repair", IsActive = true },
-                new() { Name = "Painting", IsActive = true }
+                new() { Name = "سباكة", IsActive = true },
+                new() { Name = "كهرباء", IsActive = true },
+                new() { Name = "نجارة", IsActive = true },
+                new() { Name = "تكييف وتبريد", IsActive = true },
+                new() { Name = "دهانات", IsActive = true }
             };
 
             await context.Professions.AddRangeAsync(professions);
             await context.SaveChangesAsync();
         }
 
-        var city = await context.Cities.Include(c => c.Districts).FirstAsync(c => c.Name == "New Cairo");
-        var firstSettlement = city.Districts.First(d => d.Name == "First Settlement");
-        var fifthSettlement = city.Districts.First(d => d.Name == "Fifth Settlement");
-        var elRehab = city.Districts.First(d => d.Name == "El Rehab");
-        var madinaty = city.Districts.First(d => d.Name == "Madinaty");
+        var city = await context.Cities.Include(c => c.Districts).FirstAsync(c => c.Name == "القاهرة الجديدة");
+        var firstSettlement = city.Districts.First(d => d.Name == "التجمع الأول");
+        var fifthSettlement = city.Districts.First(d => d.Name == "التجمع الخامس");
+        var elRehab = city.Districts.First(d => d.Name == "الرحاب");
+        var madinaty = city.Districts.First(d => d.Name == "مدينتي");
 
-        var plumbing = await context.Professions.FirstAsync(p => p.Name == "Plumbing");
-        var electrical = await context.Professions.FirstAsync(p => p.Name == "Electrical");
-        var carpentry = await context.Professions.FirstAsync(p => p.Name == "Carpentry");
-        var ac = await context.Professions.FirstAsync(p => p.Name == "AC repair");
-        var painting = await context.Professions.FirstAsync(p => p.Name == "Painting");
+        var plumbing = await context.Professions.FirstAsync(p => p.Name == "سباكة");
+        var electrical = await context.Professions.FirstAsync(p => p.Name == "كهرباء");
+        var carpentry = await context.Professions.FirstAsync(p => p.Name == "نجارة");
+        var ac = await context.Professions.FirstAsync(p => p.Name == "تكييف وتبريد");
+        var painting = await context.Professions.FirstAsync(p => p.Name == "دهانات");
 
         const string defaultPassword = "Demo@1234";
 
@@ -139,7 +140,7 @@ public static class DbSeeder
             {
                 UserName = "admin@sanai3y.test",
                 Email = "admin@sanai3y.test",
-                FullName = "System Admin",
+                FullName = "مدير النظام",
                 Role = UserRole.Admin,
                 EmailConfirmed = true,
                 CreatedAt = DateTime.UtcNow
@@ -156,7 +157,7 @@ public static class DbSeeder
             {
                 UserName = "mona@sanai3y.test",
                 Email = "mona@sanai3y.test",
-                FullName = "Mona Ahmed",
+                FullName = "منى أحمد",
                 PhoneNumber = "01011112222",
                 Role = UserRole.Customer,
                 EmailConfirmed = true,
@@ -172,7 +173,7 @@ public static class DbSeeder
             {
                 UserName = "karim@sanai3y.test",
                 Email = "karim@sanai3y.test",
-                FullName = "Karim Taha",
+                FullName = "كريم طه",
                 PhoneNumber = "01033334444",
                 Role = UserRole.Customer,
                 EmailConfirmed = true,
@@ -217,7 +218,7 @@ public static class DbSeeder
             {
                 UserId = user.Id,
                 CityId = city.Id,
-                Bio = $"Professional {workerProfessions[0].Name} technician in New Cairo",
+                Bio = $"فني {workerProfessions[0].Name} محترف في القاهرة الجديدة",
                 ExperienceYears = 5,
                 IsAvailable = isAvailable,
                 VerificationStatus = status,
@@ -243,37 +244,37 @@ public static class DbSeeder
 
         // 5. Approved Workers (matching Developer Guide §4)
         var ahmedPlumber = await SeedWorkerAsync(
-            "ahmed.plumber@sanai3y.test", "Ahmed Plumber", "01112345678",
+            "ahmed.plumber@sanai3y.test", "أحمد حسن", "01112345678",
             VerificationStatus.Approved, [plumbing], [fifthSettlement, elRehab],
             avgRating: 4.6m, ratingCount: 14, completedJobs: 18);
 
         var mahmoudPlumber = await SeedWorkerAsync(
-            "mahmoud.plumber@sanai3y.test", "Mahmoud Plumber", "01172345678",
+            "mahmoud.plumber@sanai3y.test", "محمود عبد الله", "01172345678",
             VerificationStatus.Approved, [plumbing], [firstSettlement, fifthSettlement],
             avgRating: 4.3m, ratingCount: 6, completedJobs: 8);
 
         var sayedElectric = await SeedWorkerAsync(
-            "sayed.electric@sanai3y.test", "Sayed Electrician", "01122345678",
+            "sayed.electric@sanai3y.test", "سيد إبراهيم", "01122345678",
             VerificationStatus.Approved, [electrical], [firstSettlement, fifthSettlement]);
 
         var hanyCarpenter = await SeedWorkerAsync(
-            "hany.carpenter@sanai3y.test", "Hany Carpenter", "01132345678",
+            "hany.carpenter@sanai3y.test", "هاني مصطفى", "01132345678",
             VerificationStatus.Approved, [carpentry], [madinaty]);
 
         await SeedWorkerAsync(
-            "omar.ac@sanai3y.test", "Omar AC", "01142345678",
+            "omar.ac@sanai3y.test", "عمر السيد", "01142345678",
             VerificationStatus.Approved, [ac, electrical], [fifthSettlement],
             isAvailable: false);
 
         // 6. Pending and Rejected Workers
         await SeedWorkerAsync(
-            "tamer.painter@sanai3y.test", "Tamer Painter", "01152345678",
+            "tamer.painter@sanai3y.test", "تامر فؤاد", "01152345678",
             VerificationStatus.Pending, [painting], [fifthSettlement, elRehab]);
 
         await SeedWorkerAsync(
-            "walid.plumber@sanai3y.test", "Walid Plumber", "01162345678",
+            "walid.plumber@sanai3y.test", "وليد سعيد", "01162345678",
             VerificationStatus.Rejected, [plumbing], [firstSettlement],
-            rejectReason: "ID photo is blurry");
+            rejectReason: "صورة البطاقة غير واضحة، يرجى إعادة رفعها.");
 
         // 7. Mona's Requests (one in each state: Open with 2 quotes, Agreed, Completed, Cancelled, Expired)
         if (!await context.JobRequests.AnyAsync(r => r.CustomerId == mona.Id))
@@ -284,7 +285,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = plumbing.Id,
                 DistrictId = fifthSettlement.Id,
-                Description = "Kitchen sink leaking under the cabinet and needs pipe replacement.",
+                Description = "تسريب مياه من حوض المطبخ أسفل الخزانة ويحتاج إلى تغيير المواسير.",
                 Status = RequestStatus.Open,
                 CreatedAt = DateTime.UtcNow,
                 ExpiresAt = DateTime.UtcNow.AddDays(7)
@@ -299,7 +300,7 @@ public static class DbSeeder
                     WorkerId = ahmedPlumber.Id,
                     Price = 300.00m,
                     DurationDays = 1,
-                    Note = "Available today, price includes basic fittings.",
+                    Note = "متاح اليوم، والسعر يشمل الأدوات والتجهيزات الأساسية.",
                     Status = QuoteStatus.Pending,
                     CreatedAt = DateTime.UtcNow.AddHours(-2)
                 },
@@ -309,7 +310,7 @@ public static class DbSeeder
                     WorkerId = mahmoudPlumber.Id,
                     Price = 250.00m,
                     DurationDays = 1,
-                    Note = "Can fix it within an hour.",
+                    Note = "يمكن إصلاح العطل في غضون ساعة واحدة.",
                     Status = QuoteStatus.Pending,
                     CreatedAt = DateTime.UtcNow.AddHours(-1)
                 });
@@ -320,7 +321,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = electrical.Id,
                 DistrictId = firstSettlement.Id,
-                Description = "Wall sockets not working in the living room after short circuit.",
+                Description = "مقابس الكهرباء في غرفة المعيشة لا تعمل بعد حدوث التماس كهربائي.",
                 Status = RequestStatus.Agreed,
                 CreatedAt = DateTime.UtcNow.AddDays(-2),
                 ExpiresAt = DateTime.UtcNow.AddDays(5)
@@ -334,7 +335,7 @@ public static class DbSeeder
                 WorkerId = sayedElectric.Id,
                 Price = 350.00m,
                 DurationDays = 1,
-                Note = "Will inspect the breaker panel and replace damaged outlets.",
+                Note = "سأفحص لوحة القواطع وأستبدل المقابس التالفة.",
                 Status = QuoteStatus.Accepted,
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             };
@@ -360,14 +361,14 @@ public static class DbSeeder
                 {
                     ConversationId = conversation.Id,
                     SenderId = mona.Id,
-                    Body = "Hi Sayed, when can you come to check the living room sockets?",
+                    Body = "أهلاً سيد، متى يمكنك الحضور لفحص مقابس غرفة المعيشة؟",
                     SentAt = DateTime.UtcNow.AddHours(-20)
                 },
                 new Message
                 {
                     ConversationId = conversation.Id,
                     SenderId = sayedElectric.Id,
-                    Body = "Hello Mona, I can be there tomorrow at 10 AM.",
+                    Body = "أهلاً منى، يمكنني الحضور غدًا الساعة 10 صباحًا.",
                     SentAt = DateTime.UtcNow.AddHours(-19)
                 });
 
@@ -377,7 +378,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = carpentry.Id,
                 DistrictId = madinaty.Id,
-                Description = "Wardrobe door fixing and hinge alignment in master bedroom.",
+                Description = "إصلاح أبواب الدولاب وضبط المفصلات في غرفة النوم الرئيسية.",
                 Status = RequestStatus.Completed,
                 CreatedAt = DateTime.UtcNow.AddDays(-10),
                 ExpiresAt = DateTime.UtcNow.AddDays(-3),
@@ -392,7 +393,7 @@ public static class DbSeeder
                 WorkerId = hanyCarpenter.Id,
                 Price = 400.00m,
                 DurationDays = 1,
-                Note = "Heavy-duty soft-close hinges included.",
+                Note = "السعر يشمل مفصلات إغلاق هادئ عالية الجودة.",
                 Status = QuoteStatus.Accepted,
                 CreatedAt = DateTime.UtcNow.AddDays(-9)
             };
@@ -407,7 +408,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 WorkerId = hanyCarpenter.Id,
                 Stars = 5,
-                Comment = "Excellent and clean carpentry work!",
+                Comment = "عمل نجارة ممتاز ونظيف للغاية!",
                 IsHidden = false,
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             });
@@ -418,9 +419,9 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = painting.Id,
                 DistrictId = elRehab.Id,
-                Description = "Paint one bedroom walls and ceiling in off-white.",
+                Description = "دهان جدران وسقف غرفة نوم واحدة باللون الأوف وايت.",
                 Status = RequestStatus.Cancelled,
-                CancelReason = "Postponed renovation plans.",
+                CancelReason = "تأجيل خطة التجديد.",
                 CreatedAt = DateTime.UtcNow.AddDays(-4),
                 ExpiresAt = DateTime.UtcNow.AddDays(3)
             };
@@ -432,7 +433,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = ac.Id,
                 DistrictId = fifthSettlement.Id,
-                Description = "AC not cooling properly and needs gas refill check.",
+                Description = "التكييف لا يبرد جيدًا ويحتاج إلى فحص الشحن بالغاز.",
                 Status = RequestStatus.Expired,
                 CreatedAt = DateTime.UtcNow.AddDays(-14),
                 ExpiresAt = DateTime.UtcNow.AddDays(-7)
@@ -446,7 +447,7 @@ public static class DbSeeder
                 CustomerId = mona.Id,
                 ProfessionId = plumbing.Id,
                 DistrictId = elRehab.Id,
-                Description = "Bathroom tap dripping overnight; would like it looked at today.",
+                Description = "صنبور الحمام يقطر طوال الليل، وأرغب في إصلاحه اليوم.",
                 Status = RequestStatus.Open,
                 CreatedAt = DateTime.UtcNow.AddHours(-1),
                 ExpiresAt = DateTime.UtcNow.AddMinutes(5)
