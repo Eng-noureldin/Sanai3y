@@ -1,0 +1,72 @@
+@{
+    ViewData["Title"] = "طلباتي";
+}
+
+<div class="container page">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <span>طلباتي</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <h1 class="mb-1">طلبات الصيانة الخاصة بي</h1>
+            <p class="lead">تابع طلباتك الجارية، وتفاصيل عروض الأسعار المقدمة من أفضل المعتمدين في منطقتك.</p>
+        </div>
+        <a class="btn btn-primary" asp-controller="Requests" asp-action="Create">
+            <span aria-hidden="true">+</span> طلب صيانة جديد
+        </a>
+    </div>
+
+    <div class="grid grid-3 kpi-row">
+        <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">إجمالي طلباتي النشطة</span><span class="kpi-ico" aria-hidden="true">📋</span></div>
+            <strong class="kpi-value" id="kpi-total">0</strong>
+            <span class="kpi-foot">طلب مسجل</span>
+        </div>
+        <div class="kpi warn">
+            <div class="kpi-top"><span class="kpi-label">عروض أسعار جديدة ومتاحة</span><span class="kpi-ico" aria-hidden="true">💬</span></div>
+            <strong class="kpi-value" id="kpi-quotes">0</strong>
+            <span class="kpi-foot">عرض بانتظار قرارك</span>
+        </div>
+        <div class="kpi">
+            <div class="kpi-top"><span class="kpi-label">طلبات قيد التنفيذ والاتفاق</span><span class="kpi-ico" aria-hidden="true">🛠️</span></div>
+            <strong class="kpi-value" id="kpi-active">0</strong>
+            <span class="kpi-foot">جارٍ العمل عليها</span>
+        </div>
+    </div>
+
+    <div class="requests-toolbar">
+        <div class="tabs" id="status-tabs" role="tablist">
+            <button type="button" class="active" data-status="">الكل</button>
+            <button type="button" data-status="Open">مفتوح</button>
+            <button type="button" data-status="Agreed">تم الاتفاق</button>
+            <button type="button" data-status="Completed">مكتمل</button>
+            <button type="button" data-status="Cancelled">ملغي</button>
+            <button type="button" data-status="Expired">منتهي</button>
+        </div>
+    </div>
+
+    <div class="alert alert-error" id="requests-error" hidden></div>
+
+    <div class="stack" id="requests-list"></div>
+
+    <div class="empty is-hidden" id="requests-empty">
+        <h3>لا توجد طلبات هنا</h3>
+        <p>ابدأ بنشر أول طلب صيانة ليصلك عروض أسعار من فنيين معتمدين.</p>
+        <a class="btn btn-primary" asp-controller="Requests" asp-action="Create">نشر طلب جديد</a>
+    </div>
+
+    <div class="trust-strip card panel-mint">
+        <span class="trust-strip-ico" aria-hidden="true">🛡️</span>
+        <div>
+            <strong>ضمان منصة صنايعي الذهبي</strong>
+            <p class="small mb-0">جميع الفنيين المسجلين لدينا معتمدون تمامًا، وتقوم المنصة بحشد الأسعار فقط في 7 أيام.</p>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/requests-mine.js" asp-append-version="true"></script>
+}
