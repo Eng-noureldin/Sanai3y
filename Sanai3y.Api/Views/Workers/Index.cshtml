@@ -1,0 +1,87 @@
+@{
+    ViewData["Title"] = "تصفح الخدمات";
+}
+
+<section class="band-head">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="مسار التنقل">
+            <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+            <span class="sep">/</span>
+            <span>تصفح الخدمات</span>
+        </nav>
+        <h1 class="mb-1">ابحث عن صنايعي موثوق</h1>
+        <p class="muted mb-0">فنيون معتمدون في منطقتك، مرتّبون حسب التقييم والخبرة.</p>
+    </div>
+</section>
+
+<div class="container page">
+    <div class="search-layout">
+        <aside class="filters card" id="filters">
+            <div class="card-head">
+                <h3 class="card-title"><span class="ico" aria-hidden="true">⚙️</span> تصفية البحث</h3>
+                <button type="button" class="btn-link small" id="filters-reset">إعادة تعيين</button>
+            </div>
+
+            <div class="field">
+                <label for="f-search">اسم الفني</label>
+                <input class="input" type="search" id="f-search" placeholder="مثال: محمود" />
+            </div>
+            <div class="field">
+                <label for="f-city">المحافظة</label>
+                <div class="select-wrap">
+                    <select class="select" id="f-city"></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="f-district">الحي / المنطقة</label>
+                <div class="select-wrap">
+                    <select class="select" id="f-district" disabled></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="f-profession">التخصص</label>
+                <div class="select-wrap">
+                    <select class="select" id="f-profession"></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="f-rating">أقل تقييم</label>
+                <div class="select-wrap">
+                    <select class="select" id="f-rating">
+                        <option value="">أي تقييم</option>
+                        <option value="3">3 نجوم فأعلى</option>
+                        <option value="4">4 نجوم فأعلى</option>
+                        <option value="4.5">4.5 نجوم فأعلى</option>
+                    </select>
+                </div>
+            </div>
+            <label class="check">
+                <input type="checkbox" id="f-available" />
+                <span>المتاحون فقط الآن</span>
+            </label>
+        </aside>
+
+        <section class="results">
+            <div class="results-head">
+                <h2 class="mb-0" id="results-title">النتائج</h2>
+                <span class="pill pill-mint" id="results-count" hidden></span>
+            </div>
+
+            <div class="alert alert-error" id="results-error" hidden></div>
+
+            <div class="stack" id="workers-list"></div>
+
+            <div class="empty is-hidden" id="workers-empty">
+                <h3>لا توجد نتائج مطابقة</h3>
+                <p>جرّب توسيع البحث بإزالة بعض الفلاتر أو اختيار منطقة أخرى.</p>
+                <button type="button" class="btn btn-secondary" id="empty-reset">إعادة تعيين الفلاتر</button>
+            </div>
+
+            <nav class="pager" id="pager" aria-label="التنقل بين الصفحات" hidden></nav>
+        </section>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/workers.js" asp-append-version="true"></script>
+}

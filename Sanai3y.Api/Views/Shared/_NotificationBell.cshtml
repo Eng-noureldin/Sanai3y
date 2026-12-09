@@ -1,9 +1,21 @@
-@* Notification bell. Hidden until the user is logged in.
-   The live connection to /hubs/chat is opened in wwwroot/js/signalr.js. *@
-<div class="notification-bell" id="notification-bell" hidden>
-    <button type="button" class="bell-button" aria-label="الإشعارات">
-        <span class="bell-icon">&#128276;</span>
-        <span class="bell-badge" id="notification-count" hidden>0</span>
+@*
+    Notification bell. Hidden until the user is signed in.
+    Live updates arrive through SanaiRealtime in wwwroot/js/signalr.js; the panel is
+    rendered by wwwroot/js/notifications.js.
+*@
+<div class="notif" id="notification-bell" hidden>
+    <button type="button" class="icon-btn notif-btn" id="notif-toggle"
+            aria-label="الإشعارات" aria-haspopup="true" aria-expanded="false">
+        <span aria-hidden="true">&#128276;</span>
+        <span class="bell-badge" id="notif-count" hidden>0</span>
     </button>
-    <ul class="bell-dropdown" id="notification-list"></ul>
+
+    <div class="bell-panel" id="notif-panel" hidden>
+        <div class="bp-head">
+            <span>الإشعارات</span>
+            <button type="button" class="btn-link small" id="notif-read-all">تعليم الكل كمقروء</button>
+        </div>
+        <ul class="bell-list" id="notif-list"></ul>
+        <div class="bell-empty" id="notif-empty" hidden>لا توجد إشعارات بعد.</div>
+    </div>
 </div>

@@ -89,8 +89,13 @@ public class WorkerService : IWorkerService
                 FullName = w.User.FullName,
                 PhotoUrl = w.PhotoUrl,
                 CityName = w.City.Name,
+                Professions = w.Professions
+                    .Select(p => p.Profession.Name)
+                    .ToList(),
+                ExperienceYears = w.ExperienceYears,
                 AvgRating = w.AvgRating,
                 RatingCount = w.RatingCount,
+                CompletedJobsCount = w.CompletedJobsCount,
                 IsAvailable = w.IsAvailable
             })
             .ToListAsync();

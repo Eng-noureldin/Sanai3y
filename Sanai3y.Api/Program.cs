@@ -112,6 +112,17 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                     ctx.Token = accessToken;
                 }
 
+                // MVC pages are server-rendered and cannot attach a bearer header, so the
+                // sign-in script mirrors the token into a short-lived cookie. Respect that
+                // cookie for page requests only; API calls keep using the Authorization header.
+                if (string.IsNullOrEmpty(ctx.Token) &&
+                    !ctx.HttpContext.Request.Path.StartsWithSegments("/api"))
+                {
+                    var cookieToken = ctx.Request.Cookies["sanai3y.auth"];
+                    if (!string.IsNullOrEmpty(cookieToken))
+                        ctx.Token = cookieToken;
+                }
+
                 return Task.CompletedTask;
             },
 
@@ -134,6 +145,37 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
                 if (isBlocked)
                     ctx.Fail("Account is suspended.");
+            },
+
+            // MVC pages cannot answer with 401/403, so page requests are redirected to the
+            // login screen (or the access-denied page). API and hub requests keep the
+            // standard status codes.
+            OnChallenge = ctx =>
+            {
+                var path = ctx.HttpContext.Request.Path;
+                var isApi = path.StartsWithSegments("/api") || path.StartsWithSegments("/hubs");
+
+                if (!isApi && !ctx.Response.HasStarted)
+                {
+                    var returnUrl = path + ctx.HttpContext.Request.QueryString;
+                    ctx.Response.Redirect($"/account/login?returnUrl={Uri.EscapeDataString(returnUrl)}");
+                    ctx.HandleResponse();
+                }
+
+                return Task.CompletedTask;
+            },
+
+            OnForbidden = ctx =>
+            {
+                var path = ctx.HttpContext.Request.Path;
+                var isApi = path.StartsWithSegments("/api") || path.StartsWithSegments("/hubs");
+
+                if (!isApi && !ctx.Response.HasStarted)
+                {
+                    ctx.Response.Redirect("/account/accessdenied");
+                }
+
+                return Task.CompletedTask;
             }
         };
     });

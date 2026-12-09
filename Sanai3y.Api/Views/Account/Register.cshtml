@@ -1,0 +1,88 @@
+@{
+    ViewData["Title"] = "إنشاء حساب";
+    Layout = "_Layout";
+    var role = ViewData["Role"] as string ?? "Customer";
+}
+
+<div class="auth-page">
+    <div class="auth-badge panel-mint">&#10003; منظومة توثيق رقميّة آمنة ١٠٠٪</div>
+
+    <div class="auth-card card card-lg" style="max-width:560px;margin-inline:auto;">
+        <div class="auth-head">
+            <span class="auth-ico" aria-hidden="true">&#128100;</span>
+            <h1>إنشاء حساب جديد</h1>
+            <p class="muted">انضم إلى مجتمع صنايعي لطلب خدمات الصيانة المنزلية أو تقديم عروضك المهنية المعتمدة.</p>
+        </div>
+
+        <div class="alert alert-error" id="register-error" hidden></div>
+
+        <form id="register-form" novalidate>
+            <div class="field">
+                <span class="field-label">نوع الحساب</span>
+                <div class="segmented" role="radiogroup" aria-label="نوع الحساب">
+                    <label class="seg">
+                        <input type="radio" name="role" value="1" @(role == "Customer" ? "checked" : "") />
+                        <span>&#128737; عميل (صاحب منزل)</span>
+                    </label>
+                    <label class="seg">
+                        <input type="radio" name="role" value="2" @(role == "Worker" ? "checked" : "") />
+                        <span>&#128295; صنايعي (مقدّم خدمة)</span>
+                    </label>
+                </div>
+            </div>
+
+            <p class="role-hint panel-soft small" id="role-hint">
+                نحن نبحث عن فنيين موثوقين لإصلاحات وصيانة منزلك بكل سهولة وضمان معتمد.
+            </p>
+
+            <div class="field">
+                <label for="fullName">الاسم بالكامل <span class="req">*</span></label>
+                <input class="input" type="text" id="fullName" name="fullName" maxlength="100"
+                       autocomplete="name" placeholder="الاسم الأول واسم العائلة" required />
+            </div>
+
+            <div class="field">
+                <label for="email">البريد الإلكتروني <span class="req">*</span></label>
+                <input class="input" type="email" id="email" name="email" maxlength="256"
+                       autocomplete="email" placeholder="name@example.com" required />
+            </div>
+
+            <div class="field">
+                <label for="phoneNumber">رقم الهاتف المحمول <span class="req">*</span></label>
+                <input class="input input-phone" type="tel" id="phoneNumber" name="phoneNumber" maxlength="20"
+                       autocomplete="tel" placeholder="+20 10 1234 5678" required />
+                <span class="hint">سيتم استخدام هذا الرقم للتواصل وإرسال إشعارات مهمة فقط.</span>
+            </div>
+
+            <div class="field">
+                <label for="password">كلمة المرور <span class="req">*</span></label>
+                <div class="input-group">
+                    <input class="input" type="password" id="password" name="password"
+                           autocomplete="new-password" placeholder="كلمة مرور قوية" required />
+                    <button type="button" class="input-eye" data-toggle-password="password" aria-label="إظهار كلمة المرور">&#128065;</button>
+                </div>
+                <div class="strength" id="strength">
+                    <span></span><span></span><span></span>
+                </div>
+                <span class="hint" id="strength-label">استخدم ٨ رموز على الأقل، تتضمن حرفًا ورقمًا أو رمزًا كبيرًا.</span>
+            </div>
+
+            <label class="check mb-2">
+                <input type="checkbox" id="terms" required />
+                <span>أوافق على <a href="#" class="strong">شروط الاستخدام</a> و<a href="#" class="strong">سياسة الخصوصية</a> لمنصة صنايعي.</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg" id="register-submit">
+                إنشاء حساب <span aria-hidden="true">&larr;</span>
+            </button>
+        </form>
+
+        <p class="auth-foot muted text-center mt-2">
+            لديك حساب بالفعل؟ <a asp-controller="Account" asp-action="Login">تسجيل الدخول</a>
+        </p>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/auth.js" asp-append-version="true"></script>
+}
