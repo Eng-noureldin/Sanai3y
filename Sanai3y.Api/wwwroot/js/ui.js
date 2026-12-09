@@ -191,7 +191,7 @@
         const empty = '★★★★★'.slice(rounded);
         const wrap = el('span', { class: 'stars', 'aria-label': `${value} من 5` });
         append(wrap, full);
-        if (empty) append(wrap, el('span', { class: 'empty' }, empty));
+        if (empty) append(wrap, el('span', { class: 'star-off' }, empty));
         return wrap;
     }
 
@@ -287,7 +287,7 @@
             clear(wrap);
             for (let i = 1; i <= 5; i++) {
                 const star = el('span', {
-                    class: i <= selected ? '' : 'empty',
+                    class: i <= selected ? '' : 'star-off',
                     role: 'button',
                     tabindex: '0',
                     'aria-label': `${i} من 5`
