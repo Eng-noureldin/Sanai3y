@@ -1,0 +1,89 @@
+@{
+    ViewData["Title"] = "ملفي الشخصي";
+}
+
+<div class="container page">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <span>الملف الشخصي</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <h1 class="mb-1">الملف الشخصي للحرفي</h1>
+            <p class="lead">حدّث بياناتك المهنية وتخصصاتك ومناطق خدمتك لتصل إليك الطلبات المناسبة.</p>
+        </div>
+        <span class="pill" id="verification-chip"></span>
+    </div>
+
+    <div class="alert alert-error" id="profile-error" hidden></div>
+    <div class="alert alert-success" id="profile-success" hidden></div>
+
+    <div class="create-layout">
+        <form class="card card-lg stack" id="profile-form" novalidate>
+            <div class="profile-top">
+                <div class="avatar avatar-xl" id="profile-avatar">؟</div>
+                <div class="field mb-0">
+                    <label for="p-fullName">الاسم بالكامل <span class="req">*</span></label>
+                    <input class="input" type="text" id="p-fullName" maxlength="100" required />
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="p-bio">نبذة عني وخبراتي الميدانية</label>
+                <textarea class="textarea" id="p-bio" rows="4" maxlength="500" placeholder="اكتب نبذة مختصرة عن خبرتك ومجالات عملك."></textarea>
+                <span class="hint"><span id="bio-count">0</span> / 500 حرف</span>
+            </div>
+
+            <div class="form-grid">
+                <div class="field">
+                    <label for="p-experience">سنوات الخبرة</label>
+                    <input class="input" type="number" id="p-experience" min="0" max="60" value="0" />
+                </div>
+                <div class="field">
+                    <label for="p-city">المحافظة <span class="req">*</span></label>
+                    <div class="select-wrap">
+                        <select class="select" id="p-city" required></select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="field">
+                <span class="field-label">التخصصات المعتمدة <span class="req">*</span></span>
+                <span class="hint">اختر حتى 3 تخصصات من قائمة المهن المعتمدة.</span>
+                <div class="chips-pick" id="profession-chips"></div>
+            </div>
+
+            <div class="field">
+                <span class="field-label">مناطق الخدمة <span class="req">*</span></span>
+                <span class="hint">اختر المناطق التي تقدّم فيها خدمتك داخل المحافظة المختارة.</span>
+                <div class="chips-pick" id="district-chips"></div>
+            </div>
+
+            <label class="toggle">
+                <input type="checkbox" id="p-available" />
+                <span class="track"></span>
+                <span>متاح لاستقبال طلبات العمل الآن</span>
+            </label>
+
+            <button type="submit" class="btn btn-primary" id="profile-submit">حفظ التعديلات</button>
+        </form>
+
+        <aside class="stack">
+            <div class="card">
+                <h3 class="card-title">حالة التوثيق</h3>
+                <p class="muted small mb-2" id="verification-text">—</p>
+                <a class="btn btn-ghost btn-block" asp-controller="Worker" asp-action="Verification">إدارة التوثيق والمستندات</a>
+            </div>
+            <div class="card panel-mint small">
+                <strong>💡 نصيحة</strong>
+                <p class="mb-0 mt-1">ملف شخصي مكتمل بتخصصات دقيقة ومناطق متعددة يزيد فرص قبولك في الطلبات القريبة منك.</p>
+            </div>
+        </aside>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/worker-profile.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "طلبات قريبة";
+}
+
+<section class="band-head">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="مسار التنقل">
+            <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+            <span class="sep">/</span>
+            <span>طلبات متاحة</span>
+        </nav>
+        <h1 class="mb-1">طلبات صيانة متاحة في نطاقك</h1>
+        <p class="muted mb-0">تُعرض هنا الطلبات المفتوحة وفق تخصصاتك ومناطق خدمتك.</p>
+    </div>
+</section>
+
+<div class="container page">
+    <div class="alert alert-warn" id="nearby-notice" hidden></div>
+    <div class="alert alert-error" id="nearby-error" hidden></div>
+
+    <div class="stack" id="nearby-list"></div>
+
+    <div class="empty is-hidden" id="nearby-empty">
+        <h3>لا توجد طلبات متاحة الآن</h3>
+        <p>ستصلك إشعارات فور نشر طلب جديد يطابق تخصصاتك ومناطقك.</p>
+        <a class="btn btn-ghost" asp-controller="Worker" asp-action="Profile">تعديل تخصصاتي ومناطق خدمتي</a>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/worker-nearby.js" asp-append-version="true"></script>
+}
