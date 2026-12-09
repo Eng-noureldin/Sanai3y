@@ -1,0 +1,75 @@
+@{
+    ViewData["Title"] = "توثيق الحساب";
+}
+
+<div class="container page">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <a asp-controller="Worker" asp-action="Profile">الملف الشخصي</a>
+        <span class="sep">/</span>
+        <span>توثيق الحساب</span>
+    </nav>
+
+    <div class="page-head">
+        <div>
+            <h1 class="mb-1">توثيق حساب الفني / الصنايعي</h1>
+            <p class="lead">الحرفيون الحاصلون على شارة التوثيق يتلقون 3 أضعاف طلبات العمل لزيادة نسبة الأمان.</p>
+        </div>
+        <span class="pill" id="verification-status">—</span>
+    </div>
+
+    <div class="alert alert-error" id="verification-error" hidden></div>
+    <div class="alert alert-success" id="verification-success" hidden></div>
+
+    <div class="verification-state" id="verification-state">
+        <div class="empty">
+            <div class="skeleton" style="height:16px;width:40%;margin-inline:auto;"></div>
+        </div>
+    </div>
+
+    <div id="verification-form-wrap" hidden>
+        <div class="verify-grid">
+            <label class="card verify-slot" for="id-photo">
+                <span class="step-tag">١</span>
+                <h3>صورة بطاقة الرقم القومي</h3>
+                <p class="muted small">تأكد من وضوح الصورة ووجوهها، لتسهيل التحقق من الاسم والصورة.</p>
+                <div class="verify-drop" data-preview="id-photo">
+                    <span class="upload-ico" aria-hidden="true">🪪</span>
+                    <strong>اضغط لاختيار الملف أو اسحبه هنا</strong>
+                    <span class="hint">PNG أو JPG — بحد أقصى 5 ميجابايت</span>
+                </div>
+                <input type="file" id="id-photo" accept="image/jpeg,image/png" hidden />
+            </label>
+
+            <label class="card verify-slot" for="selfie">
+                <span class="step-tag">٢</span>
+                <h3>صورة سيلفي واضحة ممسكة بالبطاقة</h3>
+                <p class="muted small">التقط صورة حديثة مع إمساكك ببطاقة الرقم القومي بجانب وجهك.</p>
+                <div class="verify-drop" data-preview="selfie">
+                    <span class="upload-ico" aria-hidden="true">🤳</span>
+                    <strong>التقط صورة بالكاميرا أو ارفع ملفًا</strong>
+                    <span class="hint">تأكد من عدم تغطية أي بيانات على البطاقة</span>
+                </div>
+                <input type="file" id="selfie" accept="image/jpeg,image/png" hidden />
+            </label>
+        </div>
+
+        <div class="card panel-mint verify-note">
+            <span aria-hidden="true">🛡️</span>
+            <div>
+                <strong>خصوصيتك وأمن بياناتك خط أحمر</strong>
+                <p class="small mb-0">صورك ومستنداتك محفوظة بشكل آمن لدينا ولا تظهر لأي طرف آخر، ولا تُستخدم إلا للتحقق من الهوية.</p>
+            </div>
+        </div>
+
+        <div class="verify-actions">
+            <span class="muted small">⏱️ تستغرق المراجعة عادة بين 2 إلى 6 ساعات عمل.</span>
+            <button type="button" class="btn btn-primary btn-lg" id="verification-submit">تقديم طلب التوثيق للمراجعة</button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/worker-verification.js" asp-append-version="true"></script>
+}
