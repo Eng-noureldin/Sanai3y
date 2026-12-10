@@ -1,0 +1,46 @@
+@{
+    ViewData["Title"] = "إنشاء حساب";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<section class="s3-panel">
+    <h1>إنشاء حساب جديد</h1>
+    <form id="register-form" class="s3-form" novalidate>
+        <div id="register-error" class="s3-alert" hidden></div>
+
+        <fieldset class="s3-field s3-field--choice">
+            <legend>أريد أن أسجّل كـ</legend>
+            <div class="s3-choice">
+                <label><input type="radio" name="role" value="1" checked /> <span>عميل (أطلب خدمة)</span></label>
+                <label><input type="radio" name="role" value="2" /> <span>صنايعي (أقدّم خدمة)</span></label>
+            </div>
+        </fieldset>
+
+        <div class="s3-field">
+            <label for="reg-name">الاسم بالكامل</label>
+            <input id="reg-name" name="fullName" type="text" maxlength="100" autocomplete="name" required />
+        </div>
+        <div class="s3-field">
+            <label for="reg-email">البريد الإلكتروني</label>
+            <input id="reg-email" name="email" type="email" autocomplete="email" required dir="ltr" />
+        </div>
+        <div class="s3-field">
+            <label for="reg-phone">رقم الموبايل</label>
+            <input id="reg-phone" name="phoneNumber" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" required dir="ltr" />
+            <p class="s3-hint">يظهر الرقم فقط للطرف الآخر بعد قبول العرض.</p>
+        </div>
+        <div class="s3-field">
+            <label for="reg-password">كلمة المرور</label>
+            <input id="reg-password" name="password" type="password" autocomplete="new-password" required dir="ltr" />
+        </div>
+
+        <button type="submit" id="register-submit" class="s3-btn">إنشاء الحساب</button>
+    </form>
+    <p class="s3-panel__foot">لديك حساب بالفعل؟ <a id="to-login" href="~/account/login">سجّل الدخول</a></p>
+</section>
+
+@section Scripts {
+    <script src="~/js/account-register.js"></script>
+}

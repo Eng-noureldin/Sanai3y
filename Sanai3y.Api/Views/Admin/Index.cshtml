@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "لوحة التحكم";
+    ViewData["RequireRole"] = "Admin";
+    ViewData["AdminActive"] = "index";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+@await Html.PartialAsync("_AdminNav")
+
+<div class="s3-page-head">
+    <h1>لوحة التحكم</h1>
+</div>
+
+<div id="stats-error" class="s3-alert" hidden></div>
+<div id="stats" class="s3-stats" aria-live="polite"></div>
+
+<section class="s3-section">
+    <h2>الأقسام</h2>
+    <ul class="s3-list">
+        <li><a class="s3-card" href="~/admin/workers"><div class="s3-card__body"><h3 class="s3-card__title">توثيق العمال <span id="pending-count"></span></h3><div>راجع صور الهوية ووافق على الصنايعية أو ارفضهم مع ذكر السبب.</div></div></a></li>
+        <li><a class="s3-card" href="~/admin/users"><div class="s3-card__body"><h3 class="s3-card__title">المستخدمون</h3><div>ابحث عن مستخدم واحظره أو ارفع الحظر عنه.</div></div></a></li>
+        <li><a class="s3-card" href="~/admin/lookups"><div class="s3-card__body"><h3 class="s3-card__title">المدن والأحياء والمهن</h3><div>أضف عناصر جديدة أو عدّل أسماءها أو عطّلها.</div></div></a></li>
+        <li><a class="s3-card" href="~/admin/reviews"><div class="s3-card__body"><h3 class="s3-card__title">التقييمات</h3><div>أخفِ التقييمات المسيئة وسيُعاد حساب تقييم الصنايعي.</div></div></a></li>
+    </ul>
+</section>
+
+@section Scripts {
+    <script src="~/js/admin-index.js"></script>
+}

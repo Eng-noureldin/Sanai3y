@@ -1,0 +1,20 @@
+@{
+    ViewData["Title"] = "طلبات قريبة مني";
+    ViewData["RequireRole"] = "Worker";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<div class="s3-page-head">
+    <h1>طلبات قريبة مني</h1>
+    <span id="nearby-count" class="s3-hint"></span>
+</div>
+
+<div id="nearby-error" class="s3-alert" hidden></div>
+<div id="nearby-notice" class="s3-notice s3-notice--warn" hidden></div>
+<ul id="nearby-list" class="s3-list" aria-live="polite"></ul>
+
+@section Scripts {
+    <script src="~/js/worker-nearby.js"></script>
+}

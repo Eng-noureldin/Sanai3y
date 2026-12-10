@@ -1,0 +1,22 @@
+@{
+    ViewData["Title"] = "توثيق العمال";
+    ViewData["RequireRole"] = "Admin";
+    ViewData["AdminActive"] = "workers";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+@await Html.PartialAsync("_AdminNav")
+
+<div class="s3-page-head">
+    <h1>الصنايعية بانتظار التوثيق</h1>
+    <span id="pending-total" class="s3-hint"></span>
+</div>
+
+<div id="workers-error" class="s3-alert" hidden></div>
+<ul id="workers-list" class="s3-list" aria-live="polite"></ul>
+
+@section Scripts {
+    <script src="~/js/admin-workers.js"></script>
+}

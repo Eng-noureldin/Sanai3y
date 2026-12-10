@@ -1,0 +1,21 @@
+@{
+    ViewData["Title"] = "ملف الصنايعي";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<div id="worker-root" data-worker-id="@ViewData["WorkerId"]">
+    <div id="worker-error" class="s3-alert" hidden></div>
+    <article id="worker-profile" class="s3-profile" hidden></article>
+
+    <section id="reviews-section" class="s3-section" hidden>
+        <h2>التقييمات</h2>
+        <div id="reviews" class="s3-list"></div>
+        <button type="button" id="reviews-more" class="s3-btn s3-btn--ghost s3-more" hidden>عرض المزيد من التقييمات</button>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/workers-details.js"></script>
+}

@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "تسجيل الدخول";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<section class="s3-panel">
+    <h1>تسجيل الدخول</h1>
+    <form id="login-form" class="s3-form" novalidate>
+        <div id="login-error" class="s3-alert" hidden></div>
+
+        <div class="s3-field">
+            <label for="login-email">البريد الإلكتروني</label>
+            <input id="login-email" name="email" type="email" autocomplete="email" required dir="ltr" />
+        </div>
+        <div class="s3-field">
+            <label for="login-password">كلمة المرور</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required dir="ltr" />
+        </div>
+
+        <button type="submit" id="login-submit" class="s3-btn">دخول</button>
+    </form>
+    <p class="s3-panel__foot">ليس لديك حساب؟ <a id="to-register" href="~/account/register">أنشئ حساباً جديداً</a></p>
+</section>
+
+@section Scripts {
+    <script src="~/js/account-login.js"></script>
+}
