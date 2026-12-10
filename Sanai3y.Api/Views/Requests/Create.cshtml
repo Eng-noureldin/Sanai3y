@@ -1,0 +1,45 @@
+@{
+    ViewData["Title"] = "اطلب خدمة";
+    ViewData["RequireRole"] = "Customer";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<section class="s3-panel s3-panel--wide">
+    <h1>اطلب خدمة</h1>
+    <form id="create-form" class="s3-form" novalidate>
+        <div id="create-error" class="s3-alert" hidden></div>
+
+        <div class="s3-field">
+            <label for="c-profession">نوع الخدمة</label>
+            <select id="c-profession" name="professionId" required></select>
+        </div>
+        <div class="s3-field">
+            <label for="c-city">المدينة</label>
+            <select id="c-city" required></select>
+        </div>
+        <div class="s3-field">
+            <label for="c-district">الحي</label>
+            <select id="c-district" name="districtId" required disabled></select>
+        </div>
+        <div class="s3-field">
+            <label for="c-description">وصف المشكلة</label>
+            <textarea id="c-description" name="description" maxlength="1000" required
+                      placeholder="اشرح المشكلة بالتفصيل: ما الذي يحدث وأين وما الذي جربته"></textarea>
+        </div>
+        <div class="s3-field">
+            <label for="c-photos">صور المشكلة (اختياري، حتى 3 صور)</label>
+            <input id="c-photos" name="photos" type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
+            <ul id="c-photos-list" class="s3-filelist" hidden></ul>
+            <p class="s3-hint">JPG أو PNG، حتى 5 ميجابايت للصورة.</p>
+        </div>
+        <p class="s3-hint">سيصل طلبك إلى الصنايعية الموثّقين في هذا الحي، وينتهي تلقائياً بعد 7 أيام إن لم تقبل عرضاً.</p>
+
+        <button type="submit" id="create-submit" class="s3-btn">نشر الطلب</button>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/requests-create.js"></script>
+}
