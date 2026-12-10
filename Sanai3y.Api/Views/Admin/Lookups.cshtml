@@ -1,0 +1,59 @@
+@{
+    ViewData["Title"] = "المدن والأحياء والمهن";
+    ViewData["RequireRole"] = "Admin";
+    ViewData["AdminActive"] = "lookups";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+@await Html.PartialAsync("_AdminNav")
+
+<div class="s3-page-head">
+    <h1>المدن والأحياء والمهن</h1>
+</div>
+
+<div id="lk-error" class="s3-alert" hidden></div>
+<div id="lk-notice" class="s3-notice s3-notice--warn" hidden>
+    تُعرض العناصر النشطة فقط لأن قائمة الإدارة الكاملة غير متاحة الآن. العناصر المعطّلة لن تظهر هنا.
+</div>
+
+<div id="lk-root" class="s3-stack">
+    <section class="s3-section" aria-labelledby="lk-h-cities">
+        <h2 id="lk-h-cities">المدن</h2>
+        <form class="lk-add" data-kind="cities" novalidate>
+            <label class="s3-sr" for="add-cities">اسم المدينة الجديدة</label>
+            <input id="add-cities" type="text" maxlength="100" placeholder="اسم مدينة جديدة" required />
+            <button type="submit" class="s3-btn s3-btn--small">إضافة</button>
+        </form>
+        <ul class="s3-lk" data-list="cities"></ul>
+    </section>
+
+    <section class="s3-section" aria-labelledby="lk-h-districts">
+        <h2 id="lk-h-districts">الأحياء</h2>
+        <div class="s3-field">
+            <label for="lk-city">اختر المدينة لعرض أحيائها</label>
+            <select id="lk-city"></select>
+        </div>
+        <form class="lk-add" data-kind="districts" novalidate hidden>
+            <label class="s3-sr" for="add-districts">اسم الحي الجديد</label>
+            <input id="add-districts" type="text" maxlength="100" placeholder="اسم حي جديد" required />
+            <button type="submit" class="s3-btn s3-btn--small">إضافة</button>
+        </form>
+        <ul class="s3-lk" data-list="districts"></ul>
+    </section>
+
+    <section class="s3-section" aria-labelledby="lk-h-professions">
+        <h2 id="lk-h-professions">المهن</h2>
+        <form class="lk-add" data-kind="professions" novalidate>
+            <label class="s3-sr" for="add-professions">اسم المهنة الجديدة</label>
+            <input id="add-professions" type="text" maxlength="100" placeholder="اسم مهنة جديدة" required />
+            <button type="submit" class="s3-btn s3-btn--small">إضافة</button>
+        </form>
+        <ul class="s3-lk" data-list="professions"></ul>
+    </section>
+</div>
+
+@section Scripts {
+    <script src="~/js/admin-lookups.js"></script>
+}

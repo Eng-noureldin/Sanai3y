@@ -1,0 +1,28 @@
+@{
+    ViewData["Title"] = "المستخدمون";
+    ViewData["RequireRole"] = "Admin";
+    ViewData["AdminActive"] = "users";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+@await Html.PartialAsync("_AdminNav")
+
+<div class="s3-page-head">
+    <h1>المستخدمون</h1>
+    <span id="users-count" class="s3-hint"></span>
+</div>
+
+<form id="users-search" class="s3-searchbar" role="search" novalidate>
+    <label for="u-search" class="s3-sr">بحث</label>
+    <input id="u-search" type="search" placeholder="ابحث بالاسم أو البريد الإلكتروني أو الموبايل" autocomplete="off" />
+    <button type="submit" class="s3-btn">بحث</button>
+</form>
+
+<div id="users-error" class="s3-alert" hidden></div>
+<div id="users-box" aria-live="polite"></div>
+
+@section Scripts {
+    <script src="~/js/admin-users.js"></script>
+}

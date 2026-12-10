@@ -1,0 +1,32 @@
+@{
+    ViewData["Title"] = "طلباتي";
+    ViewData["RequireRole"] = "Customer";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<div class="s3-page-head">
+    <h1>طلباتي</h1>
+    <a class="s3-btn" href="~/requests/create">طلب جديد</a>
+</div>
+
+<div class="s3-row s3-row--spaced">
+    <label for="m-filter">الحالة</label>
+    <select id="m-filter">
+        <option value="">كل الطلبات</option>
+        <option value="Open">مفتوح</option>
+        <option value="Agreed">تم الاتفاق</option>
+        <option value="Completed">مكتمل</option>
+        <option value="Cancelled">ملغي</option>
+        <option value="Expired">منتهي</option>
+    </select>
+    <span id="m-count" class="s3-hint"></span>
+</div>
+
+<div id="mine-error" class="s3-alert" hidden></div>
+<ul id="mine-list" class="s3-list" aria-live="polite"></ul>
+
+@section Scripts {
+    <script src="~/js/requests-mine.js"></script>
+}

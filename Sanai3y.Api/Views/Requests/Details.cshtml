@@ -1,0 +1,23 @@
+@{
+    ViewData["Title"] = "تفاصيل الطلب";
+    ViewData["RequireRole"] = "Customer,Worker";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<div id="req-root" class="s3-stack" data-request-id="@ViewData["RequestId"]">
+    <div id="req-error" class="s3-alert" hidden></div>
+
+    <article id="req-main" class="s3-stack" hidden></article>
+
+    <section id="req-quotes" class="s3-section" hidden></section>
+
+    <section id="req-actions" class="s3-stack" hidden></section>
+
+    <section id="req-review" class="s3-section" hidden></section>
+</div>
+
+@section Scripts {
+    <script src="~/js/requests-details.js"></script>
+}

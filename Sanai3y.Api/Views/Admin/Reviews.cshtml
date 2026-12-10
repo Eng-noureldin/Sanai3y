@@ -1,0 +1,31 @@
+@{
+    ViewData["Title"] = "التقييمات";
+    ViewData["RequireRole"] = "Admin";
+    ViewData["AdminActive"] = "reviews";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+@await Html.PartialAsync("_AdminNav")
+
+<div class="s3-page-head">
+    <h1>التقييمات</h1>
+    <span id="reviews-count" class="s3-hint"></span>
+</div>
+
+<div class="s3-row s3-row--spaced">
+    <label for="rv-filter">عرض</label>
+    <select id="rv-filter">
+        <option value="">كل التقييمات</option>
+        <option value="visible">الظاهرة فقط</option>
+        <option value="hidden">المخفية فقط</option>
+    </select>
+</div>
+
+<div id="reviews-error" class="s3-alert" hidden></div>
+<ul id="reviews-list" class="s3-list" aria-live="polite"></ul>
+
+@section Scripts {
+    <script src="~/js/admin-reviews.js"></script>
+}

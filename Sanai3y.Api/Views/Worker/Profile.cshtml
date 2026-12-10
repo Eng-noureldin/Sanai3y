@@ -1,0 +1,54 @@
+@{
+    ViewData["Title"] = "ملفي الشخصي";
+    ViewData["RequireRole"] = "Worker";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<section class="s3-panel s3-panel--wide">
+    <h1>ملفي الشخصي</h1>
+    <div class="s3-stack">
+        <div id="profile-error" class="s3-alert" hidden></div>
+
+        <div id="profile-status" class="s3-notice" hidden>
+            <span id="profile-badge"></span>
+            <p id="profile-status-text"></p>
+        </div>
+
+        <div id="profile-notice" class="s3-notice s3-notice--warn" hidden>
+            لم نتمكن من تحميل اختياراتك السابقة للمدينة والأحياء والمهن. اخترها من جديد قبل الحفظ.
+        </div>
+
+        <form id="profile-form" class="s3-form" novalidate hidden>
+            <div class="s3-field">
+                <label for="p-bio">نبذة عنك</label>
+                <textarea id="p-bio" name="bio" maxlength="500" placeholder="اكتب خبرتك وأنواع الأعمال التي تنفذها"></textarea>
+            </div>
+            <div class="s3-field">
+                <label for="p-exp">سنوات الخبرة</label>
+                <input id="p-exp" name="experienceYears" type="number" min="0" step="1" required />
+            </div>
+            <label class="s3-toggle"><input id="p-available" name="isAvailable" type="checkbox" /> متاح لاستقبال طلبات جديدة</label>
+
+            <div class="s3-field">
+                <label for="p-city">المدينة</label>
+                <select id="p-city" name="cityId" required></select>
+            </div>
+            <fieldset class="s3-field">
+                <legend>الأحياء التي تخدمها</legend>
+                <div id="p-districts" class="s3-checks"></div>
+            </fieldset>
+            <fieldset class="s3-field">
+                <legend>مهنتك</legend>
+                <div id="p-professions" class="s3-checks"></div>
+            </fieldset>
+
+            <button type="submit" id="profile-submit" class="s3-btn">حفظ الملف الشخصي</button>
+        </form>
+    </div>
+</section>
+
+@section Scripts {
+    <script src="~/js/worker-profile.js"></script>
+}
