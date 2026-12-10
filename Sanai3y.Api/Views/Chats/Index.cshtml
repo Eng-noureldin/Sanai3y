@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "المحادثة";
+    ViewData["RequireRole"] = "";
+}
+@section Styles {
+    <link rel="stylesheet" href="~/css/pages.css" />
+}
+
+<section class="s3-panel s3-panel--wide s3-chat" id="chat-root" data-conversation-id="@ViewData["ConversationId"]">
+    <div class="s3-page-head">
+        <h1>المحادثة</h1>
+        <a id="chat-back" href="#" hidden>العودة إلى الطلب</a>
+    </div>
+
+    <div id="chat-error" class="s3-alert" hidden></div>
+    <div id="chat-notice" class="s3-notice s3-notice--warn" hidden></div>
+
+    <div id="chat-msgs" class="s3-msgs" role="log" aria-live="polite" aria-label="الرسائل"></div>
+
+    <form id="chat-form" class="s3-composer" novalidate>
+        <label for="chat-input" class="s3-sr">اكتب رسالتك</label>
+        <textarea id="chat-input" maxlength="1000" rows="2" placeholder="اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
+        <button type="submit" id="chat-send" class="s3-btn">إرسال</button>
+    </form>
+</section>
+
+@section Scripts {
+    <script src="~/js/chats-index.js"></script>
+}
