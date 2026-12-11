@@ -46,7 +46,7 @@ Sanai3y.sln
 ├── Sanai3y.Api/           Controllers (API + MVC page controllers), Hubs/ChatHub,
 │                          Workers/ExpireRequestsWorker, Middleware, Views, wwwroot, Program.cs
 ├── Sanai3y.Tests/         xUnit tests against a real SQL Server test database
-└── Documentation/         Project and API documentation
+└── docs/                  Project and API documentation , Presentation and Infogram
 ```
 
 References flow one way only: **Api → Services → Data**. Controllers never touch
