@@ -10,7 +10,7 @@ public class WorkerDistrictConfiguration : IEntityTypeConfiguration<WorkerDistri
     {
         builder.HasKey(wd => new { wd.WorkerId, wd.DistrictId });
 
-        // ERD §5: index backing worker search by district.
+        // Index backing worker search by district.
         builder.HasIndex(wd => wd.DistrictId);
 
         builder.HasOne(wd => wd.Worker)

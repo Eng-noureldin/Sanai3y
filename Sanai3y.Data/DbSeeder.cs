@@ -71,7 +71,7 @@ public static class DbSeeder
         WritePlaceholder(
             Path.Combine(webRootPath ?? Path.Combine(contentRootPath ?? string.Empty, "wwwroot"), "uploads"),
             placeholderSelfieFile);
-        // 1. Roles Seeding
+        // Make sure the three application roles exist.
         string[] roles = [nameof(UserRole.Admin), nameof(UserRole.Customer), nameof(UserRole.Worker)];
         foreach (var role in roles)
         {
@@ -81,8 +81,7 @@ public static class DbSeeder
             }
         }
 
-        // 2. Lookups (Cities, Districts, Professions)
-        //    Lookup names are display data shown directly in the UI, so they are seeded in Arabic.
+        // Lookups are display data rendered directly in the UI, so they are seeded in Arabic.
         if (!await context.Cities.AnyAsync())
         {
             var newCairo = new City
@@ -133,7 +132,7 @@ public static class DbSeeder
 
         const string defaultPassword = "Demo@1234";
 
-        // 3. Admin Account
+        // The admin account is seeded, never registered through the UI.
         if (await userManager.FindByEmailAsync("admin@sanai3y.test") == null)
         {
             var admin = new User
@@ -149,7 +148,7 @@ public static class DbSeeder
             await userManager.AddToRoleAsync(admin, nameof(UserRole.Admin));
         }
 
-        // 4. Customers
+        // Demo customers.
         User? mona = await userManager.FindByEmailAsync("mona@sanai3y.test");
         if (mona == null)
         {
@@ -242,7 +241,7 @@ public static class DbSeeder
             return user;
         }
 
-        // 5. Approved Workers (matching Developer Guide §4)
+        // Approved workers, each covering a different profession and area.
         var ahmedPlumber = await SeedWorkerAsync(
             "ahmed.plumber@sanai3y.test", "أحمد حسن", "01112345678",
             VerificationStatus.Approved, [plumbing], [fifthSettlement, elRehab],
@@ -266,7 +265,7 @@ public static class DbSeeder
             VerificationStatus.Approved, [ac, electrical], [fifthSettlement],
             isAvailable: false);
 
-        // 6. Pending and Rejected Workers
+        // One pending and one rejected worker so the admin queue has something to review.
         await SeedWorkerAsync(
             "tamer.painter@sanai3y.test", "تامر فؤاد", "01152345678",
             VerificationStatus.Pending, [painting], [fifthSettlement, elRehab]);
@@ -276,10 +275,10 @@ public static class DbSeeder
             VerificationStatus.Rejected, [plumbing], [firstSettlement],
             rejectReason: "صورة البطاقة غير واضحة، يرجى إعادة رفعها.");
 
-        // 7. Mona's Requests (one in each state: Open with 2 quotes, Agreed, Completed, Cancelled, Expired)
+        // Mona's requests, one in each state: open (with quotes), agreed, completed, cancelled and expired.
         if (!await context.JobRequests.AnyAsync(r => r.CustomerId == mona.Id))
         {
-            // 1. Open Request (with 2 pending quotes for live acceptance demo)
+            // Open request with two pending quotes, so accepting one can be demonstrated.
             var openRequest = new JobRequest
             {
                 CustomerId = mona.Id,
@@ -315,7 +314,7 @@ public static class DbSeeder
                     CreatedAt = DateTime.UtcNow.AddHours(-1)
                 });
 
-            // 2. Agreed Request (with Sayed — for phone reveal & chat demo)
+            // Agreed request with Sayed, to show contact details and chat.
             var agreedRequest = new JobRequest
             {
                 CustomerId = mona.Id,
@@ -344,8 +343,7 @@ public static class DbSeeder
 
             agreedRequest.AcceptedQuoteId = quoteAgreed.Id;
 
-            // 2a. Conversation for the agreed request, with two messages, so the chat demo
-            //     has something to show (AI Context rule 8 / §12 chat endpoints).
+            // A short conversation on the agreed request so the chat page has history to show.
             var conversation = new Conversation
             {
                 JobRequestId = agreedRequest.Id,
@@ -372,7 +370,7 @@ public static class DbSeeder
                     SentAt = DateTime.UtcNow.AddHours(-19)
                 });
 
-            // 3. Completed Request (with Hany — includes 5-star review)
+            // Completed request with Hany, including the customer's 5-star review.
             var completedRequest = new JobRequest
             {
                 CustomerId = mona.Id,
@@ -413,7 +411,7 @@ public static class DbSeeder
                 CreatedAt = DateTime.UtcNow.AddDays(-1)
             });
 
-            // 4. Cancelled Request
+            // Cancelled request.
             var cancelledRequest = new JobRequest
             {
                 CustomerId = mona.Id,
@@ -427,7 +425,7 @@ public static class DbSeeder
             };
             await context.JobRequests.AddAsync(cancelledRequest);
 
-            // 5. Expired Request
+            // Expired request.
             var expiredRequest = new JobRequest
             {
                 CustomerId = mona.Id,
@@ -440,8 +438,7 @@ public static class DbSeeder
             };
             await context.JobRequests.AddAsync(expiredRequest);
 
-            // 6. Soon-expiring Open Request — ExpiresAt a few minutes out so the background
-            //    worker can be demonstrated moving it to Expired on its next sweep.
+            // Expires in a few minutes so the background worker can be seen expiring it.
             var expiringRequest = new JobRequest
             {
                 CustomerId = mona.Id,

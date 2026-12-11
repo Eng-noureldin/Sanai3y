@@ -1,8 +1,6 @@
-/*
- * Sanai3y "my requests" page.
- * Loads GET /api/requests/mine, shows KPI counters, filters by status in the browser,
- * and renders each request as a card linking to its details page.
- */
+// Sanai3y "my requests" page.
+// Loads GET /api/requests/mine, shows KPI counters, filters by status in the browser,
+// and renders each request as a card linking to its details page.
 (function (global) {
     'use strict';
 

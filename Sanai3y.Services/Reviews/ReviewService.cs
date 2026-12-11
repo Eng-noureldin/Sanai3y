@@ -70,7 +70,7 @@ public class ReviewService : IReviewService
         _db.Reviews.Add(review);
         await _db.SaveChangesAsync();
 
-        // AI Context rule 6: AvgRating is recalculated (rounded to 1 decimal) from visible reviews.
+        // Fold the new review into the worker's average and count.
         await RatingCalculator.RecalculateAsync(_db, worker.UserId);
         await _db.SaveChangesAsync();
 

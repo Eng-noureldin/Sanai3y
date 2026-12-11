@@ -1,8 +1,6 @@
-/*
- * Sanai3y notification bell.
- * Loads the signed-in user's notifications, renders the dropdown, marks them read,
- * and prepends new ones pushed over SignalR (SanaiRealtime -> "sanai3y:notification").
- */
+// Sanai3y notification bell.
+// Loads the signed-in user's notifications, renders the dropdown, marks them read,
+// and prepends new ones pushed over SignalR (SanaiRealtime -> "sanai3y:notification").
 (function (global) {
     'use strict';
 

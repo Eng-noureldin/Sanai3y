@@ -1,8 +1,6 @@
-/*
- * Sanai3y worker search.
- * Reads the filter state from the query string, calls GET /api/workers, and renders
- * the result cards and pager. Filters update the URL so a search can be shared.
- */
+// Sanai3y worker search.
+// Reads the filter state from the query string, calls GET /api/workers, and renders
+// the result cards and pager. Filters update the URL so a search can be shared.
 (function (global) {
     'use strict';
 
@@ -46,7 +44,7 @@
         global.location.href = '/workers' + (query ? '?' + query : '');
     }
 
-    // ---------------------------------------------------------- rendering
+    // Rendering
 
     function workerCard(worker) {
         const professions = (worker.professions || []).map(label).join(' · ');
@@ -183,7 +181,7 @@
         } catch { return ''; }
     }
 
-    // ------------------------------------------------------------- wiring
+    // Wiring
 
     function collectAndNavigate(resetPage) {
         const filters = readFilters();

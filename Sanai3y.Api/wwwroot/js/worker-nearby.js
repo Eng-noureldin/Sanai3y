@@ -1,8 +1,6 @@
-/*
- * Sanai3y worker nearby requests.
- * Loads GET /api/requests/nearby and lists the open requests that match the worker's
- * professions and districts, each linking to the request details to submit a quote.
- */
+// Sanai3y worker nearby requests.
+// Loads GET /api/requests/nearby and lists the open requests that match the worker's
+// professions and districts, each linking to the request details to submit a quote.
 (function (global) {
     'use strict';
 

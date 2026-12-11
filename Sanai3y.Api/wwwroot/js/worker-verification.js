@@ -1,8 +1,6 @@
-/*
- * Sanai3y worker verification.
- * Shows the current verification state and, when allowed, uploads the ID photo and
- * selfie as multipart data to POST /api/workers/me/verification.
- */
+// Sanai3y worker verification.
+// Shows the current verification state and, when allowed, uploads the ID photo and
+// selfie as multipart data to POST /api/workers/me/verification.
 (function (global) {
     'use strict';
 

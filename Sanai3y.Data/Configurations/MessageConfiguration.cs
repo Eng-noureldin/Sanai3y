@@ -14,7 +14,7 @@ public class MessageConfiguration : IEntityTypeConfiguration<Message>
             .HasMaxLength(1000)
             .IsRequired();
 
-        // ERD §5: index backing chat loading.
+        // Index backing chat message loading.
         builder.HasIndex(m => new { m.ConversationId, m.SentAt });
 
         builder.HasOne(m => m.Conversation)

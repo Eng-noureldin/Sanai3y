@@ -6,7 +6,7 @@ using Sanai3y.Services.Dtos.Admin;
 namespace Sanai3y.Api.Controllers;
 
 /// <summary>
-/// Admin-only endpoints (AI Context §12). Every action requires the Admin role; the service
+/// Admin-only endpoints. Every action requires the Admin role; the service
 /// enforces the business rules and throws BusinessException for 400 responses.
 /// </summary>
 [ApiController]
@@ -20,7 +20,7 @@ public class AdminController : ControllerBase
         _adminService = adminService;
     }
 
-    // ---------- Workers / verification ----------
+    // Workers / verification
 
     [HttpGet("api/admin/workers/pending")]
     public async Task<IActionResult> GetPendingWorkers(
@@ -52,7 +52,7 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
-    // ---------- Users ----------
+    // Users
 
     [HttpGet("api/admin/users")]
     public async Task<IActionResult> GetUsers(
@@ -78,7 +78,7 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
-    // ---------- Reviews ----------
+    // Reviews
 
     [HttpGet("api/admin/reviews")]
     public async Task<IActionResult> GetReviews(
@@ -96,7 +96,7 @@ public class AdminController : ControllerBase
         return NoContent();
     }
 
-    // ---------- Dashboard ----------
+    // Dashboard
 
     [HttpGet("api/admin/stats")]
     public async Task<IActionResult> GetStats()
@@ -105,7 +105,7 @@ public class AdminController : ControllerBase
         return Ok(stats);
     }
 
-    // ---------- Lookups (write side) ----------
+    // Lookups (write side)
 
     [HttpGet("api/admin/lookups/cities")]
     public async Task<IActionResult> GetCities()

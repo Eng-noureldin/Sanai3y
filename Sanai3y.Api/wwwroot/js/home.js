@@ -1,8 +1,6 @@
-/*
- * Sanai3y home page.
- * Fills the hero search dropdowns from the lookup endpoints, renders the top
- * specializations as cards, and forwards the search to the worker results page.
- */
+// Sanai3y home page.
+// Fills the hero search dropdowns from the lookup endpoints, renders the top
+// specializations as cards, and forwards the search to the worker results page.
 (function (global) {
     'use strict';
 

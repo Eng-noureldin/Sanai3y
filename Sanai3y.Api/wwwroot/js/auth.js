@@ -1,8 +1,6 @@
-/*
- * Sanai3y authentication pages (login + register).
- * Posts to the Auth API, stores the session, and lets the browser send the token to
- * the MVC shell through a mirrored cookie so server-side [Authorize] on pages works.
- */
+// Sanai3y authentication pages (login + register).
+// Posts to the Auth API, stores the session, and lets the browser send the token to
+// the MVC shell through a mirrored cookie so server-side [Authorize] on pages works.
 (function (global) {
     'use strict';
 
@@ -45,7 +43,7 @@
         });
     }
 
-    // ------------------------------------------------------------- login
+    // Login
 
     function initLogin() {
         const form = $('#login-form');
@@ -82,7 +80,7 @@
         });
     }
 
-    // ---------------------------------------------------------- register
+    // Register
 
     function passwordScore(value) {
         let score = 0;
@@ -164,7 +162,7 @@
         });
     }
 
-    // ---------------------------------------------------------- errors
+    // Errors
 
     function localizeError(error) {
         const map = {

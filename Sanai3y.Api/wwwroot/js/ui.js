@@ -1,17 +1,14 @@
-/*
- * Sanai3y UI helpers.
- * Small, dependency-free utilities shared by page scripts: safe DOM building,
- * Arabic date/number formatting, status labels, toasts, and spinners.
- *
- * Rendering user-supplied text always goes through el()/textContent, never innerHTML,
- * so request descriptions and chat messages cannot inject markup.
- */
+// Sanai3y UI helpers.
+// Small, dependency-free utilities shared by page scripts: safe DOM building,
+// Arabic date/number formatting, status labels, toasts, and spinners.
+// Rendering user-supplied text always goes through el()/textContent, never innerHTML,
+// so request descriptions and chat messages cannot inject markup.
 (function (global) {
     'use strict';
 
     const locale = 'ar-EG-u-nu-arab';
 
-    // ------------------------------------------------------------- DOM
+    // DOM
 
     // Create an element: el('div', { class: 'card' }, child, 'text')
     function el(tag, attrs, ...children) {
@@ -58,7 +55,7 @@
         return Array.prototype.slice.call((root || document).querySelectorAll(selector));
     }
 
-    // ------------------------------------------------------- formatting
+    // Formatting
 
     const dateFormatter = new Intl.DateTimeFormat(locale, { year: 'numeric', month: 'short', day: 'numeric' });
     const dateTimeFormatter = new Intl.DateTimeFormat(locale, {
@@ -117,7 +114,7 @@
         return `${hours} ساعة و${minutes} دقيقة`;
     }
 
-    // ------------------------------------------------------------ labels
+    // Labels
 
     // Seed lookups are stored in English; show Arabic labels while keeping the id.
     const lookupLabels = {
@@ -143,7 +140,7 @@
         return /[\u0600-\u06FF]/.test(text || '');
     }
 
-    // ----------------------------------------------------------- status
+    // Status
 
     // RequestStatus / QuoteStatus arrive as enum names ("Open", "Agreed", "Pending").
     const statusMeta = {
@@ -195,7 +192,7 @@
         return wrap;
     }
 
-    // ------------------------------------------------------------ image
+    // Image
 
     function resolveImage(url) {
         if (!url) return null;
@@ -214,7 +211,7 @@
         return el('span', { class: cls, 'aria-hidden': 'true' }, initial);
     }
 
-    // ------------------------------------------------------------ toast
+    // Toast
 
     function toastStack() {
         let stack = document.getElementById('toast-stack');
@@ -236,7 +233,7 @@
         }, 3800);
     }
 
-    // ----------------------------------------------------------- busy
+    // Busy
 
     function setBusy(button, busy, busyText) {
         if (!button) return;
@@ -252,7 +249,7 @@
         }
     }
 
-    // ----------------------------------------------------------- alerts
+    // Alerts
 
     // Show an error/success line inside a container (an .alert element or a parent to fill).
     function alert(container, message, kind) {

@@ -1,8 +1,6 @@
-/* ============================================================================
-   Sanai3y — Design system ("Botanical Craft")
+/* Sanai3y design system ("Botanical Craft").
    Tokens and components sampled from UI-Design/DESIGN.md.
-   Arabic-first, RTL-native. Plain CSS, no framework.
-   ============================================================================ */
+   Arabic-first, RTL-native, plain CSS with no framework. */
 
 :root {
     /* Brand palette */
@@ -72,7 +70,7 @@
     --font-body: "Tajawal", "Cairo", "Segoe UI", Tahoma, sans-serif;
 }
 
-/* ---------------------------------------------------------------- Reset */
+/* Reset */
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -114,7 +112,7 @@ input, select, textarea { font-family: inherit; }
 
 ::selection { background: var(--secondary-soft); }
 
-/* ------------------------------------------------------------- Layout */
+/* Layout */
 
 .container {
     width: min(var(--maxw), 100% - 2 * var(--page-margin));
@@ -173,7 +171,7 @@ input, select, textarea { font-family: inherit; }
 .stack { display: flex; flex-direction: column; gap: 1rem; }
 .spacer { flex: 1; }
 
-/* ---------------------------------------------------------- Announcement */
+/* Announcement */
 
 .announce {
     background: var(--highlight);
@@ -185,7 +183,7 @@ input, select, textarea { font-family: inherit; }
 }
 .announce .container { display: flex; align-items: center; justify-content: center; gap: .4rem; }
 
-/* ---------------------------------------------------------------- Header */
+/* Header */
 
 .site-header {
     position: sticky;
@@ -267,7 +265,7 @@ input, select, textarea { font-family: inherit; }
 
 .mobile-toggle { display: none; }
 
-/* ------------------------------------------------------- User menu / bell */
+/* User menu / bell */
 
 .user-menu { position: relative; }
 .user-chip {
@@ -404,7 +402,7 @@ input, select, textarea { font-family: inherit; }
 .bell-item time { font-size: 11px; color: var(--muted-2); }
 .bell-empty { padding: 1.5rem 1rem; text-align: center; color: var(--muted-2); font-size: 13px; }
 
-/* ---------------------------------------------------------------- Buttons */
+/* Buttons */
 
 .btn {
     display: inline-flex;
@@ -449,7 +447,7 @@ input, select, textarea { font-family: inherit; }
 .btn-block { width: 100%; }
 .btn-icon { width: 46px; padding: 0; }
 
-/* ---------------------------------------------------------------- Cards */
+/* Cards */
 
 .card {
     background: var(--surface);
@@ -481,7 +479,7 @@ input, select, textarea { font-family: inherit; }
 
 .divider { border: 0; border-top: 1px solid var(--border); margin: 1rem 0; }
 
-/* ---------------------------------------------------------------- Badges */
+/* Badges */
 
 .pill {
     display: inline-flex;
@@ -537,7 +535,7 @@ input, select, textarea { font-family: inherit; }
 .stars { color: var(--star); font-size: 13px; letter-spacing: .05em; }
 .stars .star-off { color: #d8dccf; }
 
-/* ---------------------------------------------------------------- Forms */
+/* Forms */
 
 .field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: 1rem; }
 .field > label,
@@ -662,7 +660,7 @@ input, select, textarea { font-family: inherit; }
 }
 .upload:hover { border-color: var(--secondary); background: var(--surface); }
 
-/* ------------------------------------------------------------- Feedback */
+/* Feedback */
 
 .alert {
     display: flex;
@@ -734,7 +732,7 @@ input, select, textarea { font-family: inherit; }
 
 .is-hidden { display: none !important; }
 
-/* -------------------------------------------------------------- Utility */
+/* Utility */
 
 .muted { color: var(--muted); }
 .muted-2 { color: var(--muted-2); }
@@ -865,7 +863,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .stepper .step.active .num { background: var(--primary); color: #fff; }
 .stepper .step.active { color: var(--primary); font-weight: 700; }
 
-/* --------------------------------------------------------- Site main */
+/* Site main */
 
 .site-main { min-height: 60vh; }
 
@@ -877,7 +875,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .main-nav a[hidden],
 .dropdown a[hidden] { display: none !important; }
 
-/* ---------------------------------------------- Notification bell (shell) */
+/* Notification bell (shell) */
 
 .notif { position: relative; }
 .notif-btn { position: relative; }
@@ -909,7 +907,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .bell-list .bi-body p { margin: 0; font-size: 13px; line-height: 1.6; }
 .bell-list .bi-body time { font-size: 11px; color: var(--muted-2); }
 
-/* ------------------------------------------------------------- CTA banner */
+/* CTA banner */
 
 .cta-banner {
     display: flex;
@@ -937,7 +935,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     order: -1;
 }
 
-/* ------------------------------------------------------------- Auth pages */
+/* Auth pages */
 
 .auth-page {
     padding-block: 2.5rem 3rem;
@@ -1048,7 +1046,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .demo-grid .chip { cursor: pointer; }
 .demo-grid .chip:hover { border-color: var(--secondary); color: var(--secondary); }
 
-/* ---------------------------------------------------------- Home: hero */
+/* Home: hero */
 
 .hero {
     background:
@@ -1121,7 +1119,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .chip-link:hover { color: var(--primary); text-decoration: underline; }
 
-/* --------------------------------------------------- Home: specialization */
+/* Home: specialization */
 
 .section-band {
     padding-block: 2.75rem;
@@ -1159,7 +1157,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
     font-size: 12.5px;
 }
 
-/* ------------------------------------------------------ Home: how it works */
+/* Home: how it works */
 
 .steps-grid { align-items: stretch; }
 .step-card {
@@ -1196,7 +1194,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .step-link:hover { text-decoration: underline; }
 
-/* ----------------------------------------------------------- Home: trust */
+/* Home: trust */
 
 .trust-card {
     display: grid;
@@ -1254,7 +1252,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .trust-list strong { display: block; color: var(--ink); font-family: var(--font-head); font-size: 14px; }
 
-/* ---------------------------------------------------------- Band header */
+/* Band header */
 
 .band-head {
     padding-block: 1.5rem 1.25rem;
@@ -1263,7 +1261,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .band-head h1 { margin-top: .2rem; }
 
-/* -------------------------------------------------------- Search results */
+/* Search results */
 
 .search-layout {
     display: grid;
@@ -1322,7 +1320,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .pager-num:hover { border-color: var(--secondary); }
 .pager-num.active { background: var(--primary); border-color: var(--primary); color: #fff; }
 
-/* --------------------------------------------------------- Worker profile */
+/* Worker profile */
 
 .avatar-xl { width: 96px; height: 96px; font-size: 2rem; border-radius: var(--radius-lg); }
 
@@ -1363,7 +1361,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .review-meta { display: flex; flex-direction: column; line-height: 1.4; }
 .review-text { margin: .55rem 0 0; font-size: 13.5px; }
 
-/* --------------------------------------------------------- Create request */
+/* Create request */
 
 .create-layout {
     display: grid;
@@ -1481,7 +1479,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .tips-list strong { display: block; color: var(--ink); font-family: var(--font-head); font-size: 13.5px; }
 
-/* --------------------------------------------------------- My requests */
+/* My requests */
 
 .kpi-row { margin-bottom: 1.5rem; }
 .kpi-row .kpi-value { font-size: 30px; }
@@ -1548,7 +1546,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .trust-strip-ico { font-size: 26px; }
 
-/* ------------------------------------------------------ Request details */
+/* Request details */
 
 .details-header { text-align: center; margin-bottom: 1rem; }
 .details-header h1 { margin: .4rem 0 .2rem; font-size: clamp(20px, 2.6vw, 30px); }
@@ -1639,14 +1637,14 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 .details-aside .card h3 { font-size: 15px; }
 
-/* ---------------------------------------------------------------- Modal */
+/* Modal */
 
 .modal { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 1rem; }
 .modal[hidden] { display: none; }
 .modal-backdrop { position: absolute; inset: 0; background: rgba(25, 29, 23, .45); backdrop-filter: blur(2px); }
 .modal-card { position: relative; width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 
-/* ----------------------------------------------- Worker profile and verification */
+/* Worker profile and verification */
 
 .profile-top { display: flex; align-items: center; gap: 1rem; }
 .profile-top .avatar { flex: 0 0 auto; }
@@ -1700,7 +1698,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 .nearby-card .req-ico { width: 52px; height: 52px; font-size: 24px; }
 
-/* ------------------------------------------------------------------ Chat */
+/* Chat */
 
 .chat-shell {
     display: grid;
@@ -1827,7 +1825,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 
 .chat-aside .card h3 { font-size: 15px; }
 
-/* ----------------------------------------------------------------- Admin */
+/* Admin */
 
 .admin-shell {
     display: grid;
@@ -1922,7 +1920,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .admin-shortcut strong { font-family: var(--font-head); font-size: 14px; }
 .admin-shortcut:hover { border-color: var(--secondary); }
 
-/* ------------------------------------------------------ Admin tables */
+/* Admin tables */
 
 .admin-toolbar {
     display: flex;
@@ -1960,7 +1958,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .pager { display: flex; align-items: center; justify-content: center; gap: .75rem; }
 .pager[hidden] { display: none; }
 
-/* ----------------------------------------------- Admin worker review */
+/* Admin worker review */
 
 .worker-review-card { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
 .wrc-main { display: flex; flex-direction: column; gap: .5rem; min-width: 0; flex: 1; }
@@ -1996,7 +1994,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .admin-modal-actions { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: 1rem; padding-top: .9rem; border-top: 1px solid var(--border); }
 .admin-modal-actions .btn:last-child { margin-inline-start: auto; }
 
-/* ---------------------------------------------- Admin lookups + reviews */
+/* Admin lookups + reviews */
 
 .lookup-toolbar { padding: .9rem 1rem; }
 .lookup-toolbar .row { align-items: center; }
@@ -2023,7 +2021,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 }
 .error-page .row { margin-top: 1.25rem; }
 
-/* ------------------------------------------------------------- Responsive */
+/* Responsive */
 
 @media (max-width: 1024px) {
     .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
