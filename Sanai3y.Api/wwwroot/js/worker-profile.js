@@ -1,126 +1,176 @@
-// Sanai3y.Api/wwwroot/js/worker-profile.js
-// Worker profile editor. Load: GET workers/me. Save: PUT workers/me (JSON) with
-// { bio, experienceYears, isAvailable, cityId, districtIds[], professionIds[] }.
-// WorkerProfileDto must expose cityId / districtIds / professionIds to pre-select the choices.
-// If the API does not send them yet, the page asks the worker to choose again (nothing is saved silently).
-(function () {
-  'use strict';
+/*
+ * Sanai3y worker profile editor.
+ * Loads GET /api/workers/me, fills the form, and saves through PUT /api/workers/me.
+ * Professions are capped at 3 and districts must belong to the chosen city.
+ */
+(function (global) {
+    'use strict';
 
-  var esc = SanaiUi.escapeHtml;
-  var form = document.getElementById('profile-form');
-  var citySel = document.getElementById('p-city');
-  var districtsBox = document.getElementById('p-districts');
-  var professionsBox = document.getElementById('p-professions');
-  var submit = document.getElementById('profile-submit');
+    const { $, $$, el, clear, formatNumber, label, setBusy, alert, errorMessage, toast, avatar } = global.SanaiUi;
 
-  function renderChecks(box, name, items, selected) {
-    var chosen = (selected || []).map(String);
-    box.innerHTML = (items || []).map(function (item) {
-      return '<label class="s3-check"><input type="checkbox" name="' + name + '" value="' + esc(item.id) + '"' +
-        (chosen.indexOf(String(item.id)) !== -1 ? ' checked' : '') + ' /> <span>' + esc(item.name) + '</span></label>';
-    }).join('');
-  }
-  function checked(box) {
-    return Array.prototype.map.call(box.querySelectorAll('input:checked'), function (i) { return Number(i.value); });
-  }
+    const MAX_PROFESSIONS = 3;
 
-  // Reads the ids the API sent. Accepts districtIds / professionIds, or lists of { id, name } objects.
-  function readIds(profile, idsKey, listKey) {
-    if (Array.isArray(profile[idsKey])) return profile[idsKey].map(String);
-    var list = profile[listKey];
-    if (Array.isArray(list) && (list.length === 0 || (typeof list[0] === 'object' && list[0] && list[0].id !== undefined))) {
-      return list.map(function (x) { return String(x.id); });
+    let model = {
+        profile: null,
+        cities: [],
+        professions: []
+    };
+
+    const verificationLabels = {
+        NotSubmitted: { text: 'لم تُرسل مستنداتك بعد. أكمل التوثيق لتظهر في نتائج البحث.', cls: 'pill-muted' },
+        Pending: { text: 'مستنداتك قيد المراجعة من فريق صنايعي.', cls: 'pill-pending' },
+        Approved: { text: 'حسابك موثّق ومعتمد ويمكنه استقبال طلبات العمل.', cls: 'pill-completed' },
+        Rejected: { text: 'تم رفض مستنداتك. يرجى إعادة إرسال صور واضحة.', cls: 'pill-rejected' }
+    };
+
+    function paintVerification(status, reason) {
+        const chip = $('#verification-chip');
+        const info = verificationLabels[status] || { text: status || '', cls: 'pill-muted' };
+        chip.className = 'pill ' + info.cls;
+        chip.textContent = global.SanaiUi.statusLabel(status) || info.text.split('.')[0];
+
+        let text = info.text;
+        if (status === 'Rejected' && reason) text += ` سبب الرفض: ${reason}`;
+        $('#verification-text').textContent = text;
     }
-    return null;
-  }
-  function readCityId(profile) {
-    if (profile.cityId !== undefined && profile.cityId !== null) return String(profile.cityId);
-    if (profile.city && typeof profile.city === 'object' && profile.city.id !== undefined) return String(profile.city.id);
-    return null;
-  }
 
-  async function loadDistricts(cityId, selected) {
-    if (!cityId) { districtsBox.innerHTML = '<p class="s3-hint">اختر المدينة أولاً.</p>'; return; }
-    var items = await SanaiUi.lookups.districts(cityId);
-    if (!items.length) { districtsBox.innerHTML = '<p class="s3-hint">لا توجد أحياء متاحة في هذه المدينة.</p>'; return; }
-    renderChecks(districtsBox, 'districtIds', items, selected);
-  }
-
-  async function init() {
-    try {
-      var results = await Promise.all([SanaiApi.get('workers/me'), SanaiUi.lookups.cities(), SanaiUi.lookups.professions()]);
-      var me = results[0];
-
-      // Verification banner
-      var state = SanaiUi.enumName('verification', me.verificationStatus) || 'NotSubmitted';
-      document.getElementById('profile-badge').innerHTML = SanaiUi.badge('verification', state);
-      var text = document.getElementById('profile-status-text');
-      if (state === 'Approved') {
-        text.textContent = 'حسابك موثّق وتظهر في نتائج البحث.';
-      } else {
-        text.innerHTML = 'ملفك لن يظهر للعملاء قبل التوثيق. <a href="/worker/verification">أكمل التوثيق</a>';
-      }
-      document.getElementById('profile-status').hidden = false;
-
-      // Form values
-      var cityId = readCityId(me);
-      var districtIds = readIds(me, 'districtIds', 'districts');
-      var professionIds = readIds(me, 'professionIds', 'professions');
-      var known = cityId !== null && districtIds !== null && professionIds !== null;
-      if (!known) {
-        console.warn('WorkerProfileDto is missing cityId / districtIds / professionIds; asking the worker to choose again.');
-        document.getElementById('profile-notice').hidden = false;
-      }
-
-      form.bio.value = me.bio || '';
-      form.experienceYears.value = me.experienceYears !== undefined && me.experienceYears !== null ? me.experienceYears : 0;
-      form.isAvailable.checked = me.isAvailable !== false;
-
-      SanaiUi.fillSelect(citySel, results[1], { placeholder: 'اختر المدينة', selected: known ? cityId : null });
-      renderChecks(professionsBox, 'professionIds', results[2], known ? professionIds : []);
-      await loadDistricts(known ? cityId : '', known ? districtIds : []);
-
-      citySel.addEventListener('change', function () {
-        loadDistricts(citySel.value, []).catch(function (e) { SanaiUi.toast(e.message, 'error'); });
-      });
-      form.hidden = false;
-    } catch (err) {
-      SanaiUi.showError('#profile-error', err);
+    function paintAvatar(name, photoUrl) {
+        const node = $('#profile-avatar');
+        clear(node);
+        if (photoUrl) node.appendChild(el('img', { src: global.SanaiUi.resolveImage(photoUrl), alt: name }));
+        else node.textContent = (name || '?').charAt(0);
     }
-  }
 
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    SanaiUi.clearError('#profile-error');
-
-    var years = Number(form.experienceYears.value);
-    var districtIds = checked(districtsBox);
-    var professionIds = checked(professionsBox);
-    var problem = null;
-    if (!citySel.value) problem = 'اختر المدينة.';
-    else if (!districtIds.length) problem = 'اختر حياً واحداً على الأقل تخدمه.';
-    else if (!professionIds.length) problem = 'اختر مهنة واحدة على الأقل.';
-    else if (!Number.isInteger(years) || years < 0) problem = 'اكتب سنوات الخبرة كرقم صحيح من صفر فأكثر.';
-    if (problem) { SanaiUi.showError('#profile-error', new Error(problem)); return; }
-
-    SanaiUi.setBusy(submit, true, 'جارٍ الحفظ…');
-    try {
-      await SanaiApi.put('workers/me', {
-        bio: form.bio.value.trim(),
-        experienceYears: years,
-        isAvailable: form.isAvailable.checked,
-        cityId: Number(citySel.value),
-        districtIds: districtIds,
-        professionIds: professionIds
-      });
-      document.getElementById('profile-notice').hidden = true;
-      SanaiUi.toast('تم حفظ الملف الشخصي.');
-    } catch (err) {
-      SanaiUi.showError('#profile-error', err);
-    } finally {
-      SanaiUi.setBusy(submit, false);
+    function selectedProfessions() {
+        return $$('#profession-chips input:checked').map((i) => Number(i.value));
     }
-  });
 
-  init();
-})();
+    function renderProfessionChips(selectedIds) {
+        const wrap = $('#profession-chips');
+        clear(wrap);
+        model.professions.forEach((profession) => {
+            const input = el('input', { type: 'checkbox', value: String(profession.id) });
+            input.checked = selectedIds.indexOf(profession.id) !== -1;
+
+            const chip = el('label', { class: 'pick' }, input, el('span', null, label(profession.name)));
+
+            input.addEventListener('change', () => {
+                if (input.checked && selectedProfessions().length > MAX_PROFESSIONS) {
+                    input.checked = false;
+                    toast('يمكنك اختيار 3 تخصصات كحد أقصى.', 'error');
+                }
+            });
+
+            wrap.appendChild(chip);
+        });
+    }
+
+    async function renderDistrictChips(cityId, selectedIds) {
+        const wrap = $('#district-chips');
+        clear(wrap);
+        if (!cityId) {
+            wrap.appendChild(el('p', { class: 'muted small mb-0' }, 'اختر المحافظة أولًا لعرض المناطق.'));
+            return;
+        }
+        const districts = await global.SanaiLookups.districts(cityId);
+        if (!districts.length) {
+            wrap.appendChild(el('p', { class: 'muted small mb-0' }, 'لا توجد مناطق مسجلة لهذه المحافظة.'));
+            return;
+        }
+        districts.forEach((district) => {
+            const input = el('input', { type: 'checkbox', value: String(district.id) });
+            input.checked = (selectedIds || []).indexOf(district.id) !== -1;
+            wrap.appendChild(el('label', { class: 'pick' }, input, el('span', null, label(district.name))));
+        });
+    }
+
+    function collect() {
+        return {
+            fullName: $('#p-fullName').value.trim(),
+            bio: $('#p-bio').value.trim(),
+            cityId: Number($('#p-city').value),
+            districtIds: $$('#district-chips input:checked').map((i) => Number(i.value)),
+            professionIds: selectedProfessions(),
+            experienceYears: Number($('#p-experience').value) || 0,
+            photoUrl: model.profile ? model.profile.photoUrl : null,
+            isAvailable: $('#p-available').checked
+        };
+    }
+
+    function validate(dto) {
+        if (dto.fullName.length < 2) return 'أدخل اسمك بالكامل.';
+        if (!dto.cityId) return 'اختر المحافظة.';
+        if (!dto.districtIds.length) return 'اختر منطقة خدمة واحدة على الأقل.';
+        if (!dto.professionIds.length) return 'اختر تخصصًا واحدًا على الأقل.';
+        if (dto.professionIds.length > MAX_PROFESSIONS) return 'يمكنك اختيار 3 تخصصات كحد أقصى.';
+        if (dto.experienceYears < 0 || dto.experienceYears > 60) return 'سنوات الخبرة يجب أن تكون بين 0 و60.';
+        return null;
+    }
+
+    async function submit(event) {
+        event.preventDefault();
+        alert($('#profile-error'), '');
+        alert($('#profile-success'), '');
+
+        const dto = collect();
+        const problem = validate(dto);
+        if (problem) { alert($('#profile-error'), problem); return; }
+
+        const button = $('#profile-submit');
+        setBusy(button, true, 'جارٍ الحفظ…');
+        try {
+            await global.SanaiApi.put('/api/workers/me', dto);
+            alert($('#profile-success'), 'تم حفظ التعديلات بنجاح.', 'success');
+            toast('تم حفظ ملفك الشخصي.', 'success');
+        } catch (error) {
+            alert($('#profile-error'), errorMessage(error));
+        } finally {
+            setBusy(button, false);
+        }
+    }
+
+    async function init() {
+        if (!$('#profile-form')) return;
+
+        try {
+            model.profile = await global.SanaiApi.get('/api/workers/me');
+        } catch (error) {
+            alert($('#profile-error'), errorMessage(error));
+            return;
+        }
+
+        const profile = model.profile;
+        paintAvatar(profile.fullName, profile.photoUrl);
+        paintVerification(profile.verificationStatus, profile.rejectReason);
+
+        $('#p-fullName').value = profile.fullName || '';
+        $('#p-bio').value = profile.bio || '';
+        $('#p-experience').value = profile.experienceYears ?? 0;
+        $('#p-available').checked = !!profile.isAvailable;
+        $('#bio-count').textContent = String((profile.bio || '').length);
+
+        await Promise.all([
+            global.SanaiLookups.fillCities($('#p-city'), profile.cityId, 'اختر المحافظة'),
+            global.SanaiLookups.professions().then((list) => { model.professions = list; })
+        ]);
+
+        renderProfessionChips(profile.professionIds || []);
+        await renderDistrictChips(profile.cityId, profile.districtIds || []);
+
+        $('#p-city').addEventListener('change', (e) => {
+            renderDistrictChips(Number(e.target.value), []);
+        });
+
+        $('#p-bio').addEventListener('input', (e) => {
+            $('#bio-count').textContent = String(e.target.value.length);
+        });
+
+        $('#profile-form').addEventListener('submit', submit);
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})(window);

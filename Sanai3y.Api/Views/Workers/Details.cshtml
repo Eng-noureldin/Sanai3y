@@ -1,21 +1,91 @@
 @{
-    ViewData["Title"] = "ملف الصنايعي";
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pages.css" />
+    ViewData["Title"] = "ملف الحرفي";
+    var workerId = ViewData["WorkerId"] as string;
 }
 
-<div id="worker-root" data-worker-id="@ViewData["WorkerId"]">
-    <div id="worker-error" class="s3-alert" hidden></div>
-    <article id="worker-profile" class="s3-profile" hidden></article>
+<div class="container page" id="worker-profile" data-worker-id="@workerId">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <a asp-controller="Workers" asp-action="Index">تصفح الخدمات</a>
+        <span class="sep">/</span>
+        <span id="crumb-name">ملف الحرفي</span>
+    </nav>
 
-    <section id="reviews-section" class="s3-section" hidden>
-        <h2>التقييمات</h2>
-        <div id="reviews" class="s3-list"></div>
-        <button type="button" id="reviews-more" class="s3-btn s3-btn--ghost s3-more" hidden>عرض المزيد من التقييمات</button>
-    </section>
+    <div class="alert alert-error" id="profile-error" hidden></div>
+
+    <div class="profile-loading" id="profile-loading">
+        <div class="card"><div class="skeleton" style="height:120px;"></div></div>
+        <div class="card"><div class="skeleton" style="height:16px;width:50%;"></div></div>
+    </div>
+
+    <div id="profile-content" hidden>
+        <header class="profile-hero card card-lg">
+            <div class="profile-identity">
+                <div class="avatar avatar-xl" id="worker-avatar" data-initial="؟"></div>
+                <div class="profile-id">
+                    <div class="row" style="gap:.5rem;flex-wrap:wrap;">
+                        <h1 class="mb-0" id="worker-name">—</h1>
+                        <span class="verified">موثّق</span>
+                        <span class="pill pill-open" id="worker-availability">متاح الآن</span>
+                    </div>
+                    <p class="muted mb-1" id="worker-professions">—</p>
+                    <div class="profile-rating">
+                        <span id="worker-stars"></span>
+                        <strong id="worker-rating">0.0</strong>
+                        <span class="muted small" id="worker-rating-count">0 تقييم</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="profile-stats">
+                <div class="kpi"><span class="kpi-label">سنة خبرة</span><strong class="kpi-value" id="stat-exp">0</strong></div>
+                <div class="kpi"><span class="kpi-label">مهمة منجزة</span><strong class="kpi-value" id="stat-jobs">0</strong></div>
+                <div class="kpi"><span class="kpi-label">تقييم العملاء</span><strong class="kpi-value" id="stat-rating">0.0</strong></div>
+            </div>
+        </header>
+
+        <div class="profile-grid">
+            <div class="stack">
+                <section class="card">
+                    <h3>نبذة عني</h3>
+                    <p class="leading-relaxed" id="worker-bio">—</p>
+                </section>
+
+                <section class="card">
+                    <h3>التخصصات</h3>
+                    <div class="chips-pick" id="worker-specialties"></div>
+                </section>
+
+                <section class="card">
+                    <div class="card-head">
+                        <h3 class="mb-0">التقييمات والمراجعات</h3>
+                        <span class="pill pill-muted" id="reviews-count">0</span>
+                    </div>
+                    <div class="stack" id="reviews-list"></div>
+                    <div class="empty is-hidden" id="reviews-empty">
+                        <p class="mb-0">لا توجد مراجعات بعد لهذا الحرفي.</p>
+                    </div>
+                </section>
+            </div>
+
+            <aside class="stack">
+                <section class="card">
+                    <h3>مناطق الخدمة</h3>
+                    <p class="muted small mb-1">📍 <span id="worker-city">—</span></p>
+                    <div class="chips-pick" id="worker-districts"></div>
+                </section>
+
+                <section class="card panel-dark">
+                    <h3>هل تحتاج هذه الخدمة؟</h3>
+                    <p class="small" style="color:#c7d4c8;">انشر طلبك الآن ودع أفضل الحرفيين يتواصلون معك.</p>
+                    <a class="btn btn-light btn-block" asp-controller="Requests" asp-action="Create">اطلب خدمة</a>
+                </section>
+            </aside>
+        </div>
+    </div>
 </div>
 
 @section Scripts {
-    <script src="~/js/workers-details.js"></script>
+    <script src="~/js/worker-details.js" asp-append-version="true"></script>
 }

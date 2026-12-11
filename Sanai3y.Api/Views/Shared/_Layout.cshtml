@@ -1,76 +1,151 @@
-@*
-    Page options (set at the top of a view):
-      ViewData["Title"]       = "طلباتي";
-      ViewData["RequireRole"] = "Customer";        // or "Customer,Worker"; "" = any logged-in user; omit = public page
-    Page styles: @section Styles { <link rel="stylesheet" href="~/css/pages.css" /> }
-    Page script: @section Scripts { <script src="~/js/requests-mine.js"></script> }
-*@
-@{
-    var title = ViewData["Title"] as string;
-    var requireRole = ViewData["RequireRole"] as string;
-}
+@inject IWebHostEnvironment Env
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@(string.IsNullOrWhiteSpace(title) ? "صنايعي" : title + " — صنايعي")</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - صنايعي</title>
+    <meta name="description" content="صنايعي — منصة تربط العملاء بالفنيين والحرفيين المعتمدين في مصر." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="~/css/site.css" />
-    <link rel="stylesheet" href="~/css/components.css" />
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body data-require-role="@requireRole">
-    <header class="s3-header">
-        <div class="s3-container s3-header__inner">
-            <a class="s3-logo" href="~/">صنايعي</a>
+<body data-controller="@(ViewContext.RouteData.Values["controller"]?.ToString()?.ToLowerInvariant())" data-action="@(ViewContext.RouteData.Values["action"]?.ToString()?.ToLowerInvariant())">
+    <div class="announce">
+        <div class="container">
+            <span>&#9749;</span>
+            <span>مرحبًا بك في صنايعي! نشر مشكلتك وستصلك عروض أسعار من أفضل الفنيين الموثوقين بمصر</span>
+        </div>
+    </div>
 
-            <nav class="s3-nav" id="s3-nav" aria-label="القائمة الرئيسية">
-                <a href="~/workers">ابحث عن صنايعي</a>
-                <a href="~/requests/create" data-show="Customer" hidden>اطلب خدمة</a>
-                <a href="~/requests/mine" data-show="Customer" hidden>طلباتي</a>
-                <a href="~/worker/requests" data-show="Worker" hidden>طلبات قريبة مني</a>
-                <a href="~/worker/profile" data-show="Worker" hidden>ملفي الشخصي</a>
-                <a href="~/worker/verification" data-show="Worker" hidden>التوثيق</a>
-                <a href="~/admin" data-show="Admin" hidden>لوحة التحكم</a>
+    <header class="site-header" data-header>
+        <div class="container header-inner">
+            <button type="button" class="icon-btn mobile-toggle" id="nav-toggle" aria-label="القائمة" aria-expanded="false">
+                <span aria-hidden="true">&#9776;</span>
+            </button>
+
+            <a class="brand" asp-controller="Home" asp-action="Index">
+                <span class="brand-mark">ص</span>
+                <span class="brand-text">
+                    <strong>صنايعي</strong>
+                    <small>خدمات الصيانة المنزلية</small>
+                </span>
+            </a>
+
+            <nav class="main-nav" id="main-nav" aria-label="التنقل الرئيسي">
+                <a asp-controller="Home" asp-action="Index" data-nav="home">الرئيسية</a>
+                <a asp-controller="Workers" asp-action="Index" data-nav="browse">تصفح الخدمات</a>
+                <a asp-controller="Requests" asp-action="Create" data-nav="create" data-role="Customer">اطلب خدمة</a>
+                <a asp-controller="Requests" asp-action="Mine" data-nav="mine" data-role="Customer">طلباتي</a>
+                <a asp-controller="Worker" asp-action="Nearby" data-nav="nearby" data-role="Worker">طلبات قريبة</a>
+                <a asp-controller="Worker" asp-action="Profile" data-nav="worker-profile" data-role="Worker">ملفي</a>
+                <a asp-controller="Admin" asp-action="Index" data-nav="admin" data-role="Admin">لوحة التحكم</a>
             </nav>
 
-            <div class="s3-actions">
-                @await Html.PartialAsync("_NotificationBell")
+            <div class="header-actions">
+                <partial name="_NotificationBell" />
 
-                <a class="s3-link" href="~/account/login" data-show="guest" hidden>تسجيل الدخول</a>
-                <a class="s3-btn" href="~/account/register" data-show="guest" hidden>إنشاء حساب</a>
-
-                <div class="s3-user" data-show="auth" hidden>
-                    <span class="s3-user__name" data-user-name></span>
-                    <button type="button" class="s3-link" data-logout>تسجيل الخروج</button>
+                <div class="header-guest" data-auth="guest">
+                    <a class="btn btn-ghost btn-sm" asp-controller="Account" asp-action="Login">تسجيل الدخول</a>
+                    <a class="btn btn-primary btn-sm" asp-controller="Account" asp-action="Register">إنشاء حساب</a>
                 </div>
 
-                <button type="button" class="s3-nav-toggle" data-nav-toggle aria-label="فتح القائمة"
-                        aria-expanded="false" aria-controls="s3-nav">
-                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8"
-                         stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" /></svg>
-                </button>
+                <div class="user-menu" data-auth="user" hidden>
+                    <button type="button" class="user-chip" id="user-chip" aria-haspopup="true" aria-expanded="false">
+                        <span class="avatar avatar-sm uc-avatar" data-user-initial>؟</span>
+                        <span class="uc-name" data-user-name>المستخدم</span>
+                        <span aria-hidden="true" style="font-size:10px;">&#9662;</span>
+                    </button>
+                    <div class="dropdown" id="user-dropdown" hidden>
+                        <div class="dd-head">
+                            <span data-user-name>المستخدم</span>
+                            <span class="pill pill-mint" data-user-role></span>
+                        </div>
+                        <a asp-controller="Requests" asp-action="Mine" data-role="Customer">طلباتي</a>
+                        <a asp-controller="Requests" asp-action="Create" data-role="Customer">اطلب خدمة جديدة</a>
+                        <a asp-controller="Worker" asp-action="Nearby" data-role="Worker">الطلبات القريبة</a>
+                        <a asp-controller="Worker" asp-action="Profile" data-role="Worker">ملف الحرفي</a>
+                        <a asp-controller="Worker" asp-action="Verification" data-role="Worker">توثيق الحساب</a>
+                        <a asp-controller="Admin" asp-action="Index" data-role="Admin">لوحة التحكم</a>
+                        <a asp-controller="Admin" asp-action="Workers" data-role="Admin">طلبات التوثيق</a>
+                        <hr />
+                        <button type="button" class="danger" id="logout-button">تسجيل الخروج</button>
+                    </div>
+                </div>
             </div>
         </div>
     </header>
 
-    <main class="s3-container s3-main">
+    <main class="site-main">
         @RenderBody()
     </main>
 
-    <footer class="s3-footer">
-        <div class="s3-container">صنايعي — منصة الصنايعية الموثّقين في المدن الجديدة</div>
+    <section class="container">
+        <div class="cta-banner" data-auth="guest">
+            <a class="btn btn-primary" asp-controller="Account" asp-action="Register" asp-route-role="Worker">
+                انضم كصنايعي <span aria-hidden="true">&larr;</span>
+            </a>
+            <div class="cta-text">
+                <h3>هل أنت صنايعي محترف؟</h3>
+                <p>انضم لمنصة صنايعي المعتمدة وابدأ باستقبال طلبات العمل المباشرة في منطقتك الآن.</p>
+            </div>
+            <span class="cta-ico" aria-hidden="true">&#128295;</span>
+        </div>
+    </section>
+
+    <footer class="site-footer">
+        <div class="container">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <a class="brand" asp-controller="Home" asp-action="Index">
+                        <span class="brand-mark">ص</span>
+                        <span class="brand-text"><strong>صنايعي</strong></span>
+                    </a>
+                    <p>منصة موثوقة في مصر تربط أصحاب المنازل بأفضل الحرفيين والفنيين المعتمدين لصيانة منزلك بسهولة وأمان.</p>
+                </div>
+                <div>
+                    <h4>روابط سريعة</h4>
+                    <ul>
+                        <li><a asp-controller="Workers" asp-action="Index">تصفح جميع الخدمات</a></li>
+                        <li><a asp-controller="Requests" asp-action="Create">اطلب خدمة مباشرة</a></li>
+                        <li><a asp-controller="Account" asp-action="Register" asp-route-role="Worker">انضم كصنايعي</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>مناطق التغطية الحالية</h4>
+                    <ul>
+                        <li>القاهرة الجديدة والتجمع الخامس</li>
+                        <li>مدينة نصر والمعادي</li>
+                        <li>الشيخ زايد و6 أكتوبر</li>
+                        <li>مدينة نصر</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4>تواصل معنا</h4>
+                    <ul>
+                        <li>فريق الدعم متاح لمساعدتك طوال أيام الأسبوع.</li>
+                        <li><a href="mailto:support@sanai3y.eg">support@sanai3y.eg</a></li>
+                        <li>القاهرة، جمهورية مصر العربية</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <span>© @DateTime.UtcNow.Year صنايعي — كل الحقوق محفوظة.</span>
+                <span>سياسة الخصوصية &middot; اتفاقية الاستخدام</span>
+            </div>
+        </div>
     </footer>
 
-    <script src="~/lib/signalr/dist/browser/signalr.min.js"></script>
-    <script src="~/js/api.js"></script>
-    <script src="~/js/ui.js"></script>
-    <script src="~/js/auth.js"></script>
-    <script src="~/js/signalr.js"></script>
-    <script src="~/js/notification-bell.js"></script>
+    <script src="~/js/api.js" asp-append-version="true"></script>
+    <script src="~/js/session.js" asp-append-version="true"></script>
+    <script src="~/js/ui.js" asp-append-version="true"></script>
+    <script src="~/js/lookups.js" asp-append-version="true"></script>
+    <script src="~/js/shell.js" asp-append-version="true"></script>
+    <script src="~/js/notifications.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8/dist/browser/signalr.min.js" crossorigin="anonymous"></script>
+    <script src="~/js/signalr.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

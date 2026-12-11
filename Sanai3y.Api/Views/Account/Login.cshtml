@@ -1,29 +1,57 @@
 @{
     ViewData["Title"] = "تسجيل الدخول";
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pages.css" />
+    Layout = "_Layout";
+    var returnUrl = ViewData["ReturnUrl"] as string;
 }
 
-<section class="s3-panel">
-    <h1>تسجيل الدخول</h1>
-    <form id="login-form" class="s3-form" novalidate>
-        <div id="login-error" class="s3-alert" hidden></div>
-
-        <div class="s3-field">
-            <label for="login-email">البريد الإلكتروني</label>
-            <input id="login-email" name="email" type="email" autocomplete="email" required dir="ltr" />
-        </div>
-        <div class="s3-field">
-            <label for="login-password">كلمة المرور</label>
-            <input id="login-password" name="password" type="password" autocomplete="current-password" required dir="ltr" />
+<div class="auth-page">
+    <div class="auth-card card card-lg" style="max-width:520px;margin-inline:auto;">
+        <div class="auth-head">
+            <span class="auth-ico" aria-hidden="true">&#128274;</span>
+            <h1>تسجيل الدخول</h1>
+            <p class="muted">أهلاً بعودتك! سجّل الدخول لمتابعة طلباتك والتواصل مع الفنيين.</p>
         </div>
 
-        <button type="submit" id="login-submit" class="s3-btn">دخول</button>
-    </form>
-    <p class="s3-panel__foot">ليس لديك حساب؟ <a id="to-register" href="~/account/register">أنشئ حساباً جديداً</a></p>
-</section>
+        <div class="alert alert-error" id="login-error" hidden></div>
+
+        <form id="login-form" novalidate>
+            <input type="hidden" name="returnUrl" value="@returnUrl" />
+
+            <div class="field">
+                <label for="email">البريد الإلكتروني <span class="req">*</span></label>
+                <input class="input" type="email" id="email" name="email" autocomplete="email"
+                       placeholder="name@example.com" required />
+            </div>
+
+            <div class="field">
+                <label for="password">كلمة المرور <span class="req">*</span></label>
+                <div class="input-group">
+                    <input class="input" type="password" id="password" name="password"
+                           autocomplete="current-password" placeholder="أدخل كلمة المرور" required />
+                    <button type="button" class="input-eye" data-toggle-password="password" aria-label="إظهار كلمة المرور">&#128065;</button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block btn-lg mt-1" id="login-submit">
+                تسجيل الدخول
+            </button>
+        </form>
+
+        <div class="demo-accounts panel-soft mt-2">
+            <p class="mb-1"><strong>حسابات تجريبية</strong> <span class="muted small">(كلمة المرور: Demo@1234)</span></p>
+            <div class="demo-grid">
+                <button type="button" class="chip" data-demo="mona@sanai3y.test">عميل</button>
+                <button type="button" class="chip" data-demo="ahmed.plumber@sanai3y.test">حرفي معتمد</button>
+                <button type="button" class="chip" data-demo="admin@sanai3y.test">مدير</button>
+            </div>
+        </div>
+
+        <p class="auth-foot muted text-center mt-2">
+            ليس لديك حساب؟ <a asp-controller="Account" asp-action="Register">إنشاء حساب جديد</a>
+        </p>
+    </div>
+</div>
 
 @section Scripts {
-    <script src="~/js/account-login.js"></script>
+    <script src="~/js/auth.js" asp-append-version="true"></script>
 }

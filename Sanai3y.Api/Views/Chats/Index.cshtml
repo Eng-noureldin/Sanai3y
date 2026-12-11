@@ -1,29 +1,78 @@
 @{
     ViewData["Title"] = "المحادثة";
-    ViewData["RequireRole"] = "";
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pages.css" />
+    var conversationId = ViewData["ConversationId"];
 }
 
-<section class="s3-panel s3-panel--wide s3-chat" id="chat-root" data-conversation-id="@ViewData["ConversationId"]">
-    <div class="s3-page-head">
-        <h1>المحادثة</h1>
-        <a id="chat-back" href="#" hidden>العودة إلى الطلب</a>
+<div class="container page" id="chat-page" data-conversation-id="@conversationId">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <a asp-controller="Requests" asp-action="Mine" data-role="Customer">طلباتي</a>
+        <a asp-controller="Worker" asp-action="Nearby" data-role="Worker">طلبات متاحة</a>
+        <span class="sep">/</span>
+        <span>المحادثة</span>
+    </nav>
+
+    <div class="chat-shell">
+        <div class="chat-main card card-lg">
+            <header class="chat-peer">
+                <div class="chat-peer-id">
+                    <span class="avatar avatar-lg" id="peer-avatar" aria-hidden="true">؟</span>
+                    <div class="chat-peer-text">
+                        <strong id="peer-name">جارٍ التحميل…</strong>
+                        <span class="muted small" id="peer-role">—</span>
+                    </div>
+                </div>
+                <div class="chat-peer-actions">
+                    <span class="pill pill-muted small" id="chat-status">—</span>
+                    <a class="btn btn-ghost btn-sm" id="chat-request-link" href="#" hidden>
+                        <span aria-hidden="true">📄</span> تفاصيل الطلب
+                    </a>
+                </div>
+            </header>
+
+            <div class="chat-request-chip" id="chat-request-chip" hidden>
+                <span class="crc-ico" aria-hidden="true">🛠️</span>
+                <div class="crc-body">
+                    <strong id="crc-title">—</strong>
+                    <span class="muted small" id="crc-meta">—</span>
+                </div>
+                <span class="crc-price" id="crc-price"></span>
+            </div>
+
+            <div class="chat-stream" id="chat-stream" aria-live="polite"></div>
+
+            <div class="chat-empty is-hidden" id="chat-empty">
+                <p>لا توجد رسائل بعد. ابدأ المحادثة بتوضيح تفاصيل العمل.</p>
+            </div>
+
+            <form class="chat-composer" id="chat-form" novalidate>
+                <textarea class="chat-input" id="chat-input" rows="1" maxlength="1000"
+                          placeholder="اكتب رسالتك هنا…" aria-label="نص الرسالة"></textarea>
+                <button type="submit" class="btn btn-primary chat-send" id="chat-send" aria-label="إرسال">
+                    إرسال <span aria-hidden="true">↵</span>
+                </button>
+            </form>
+            <div class="alert alert-error chat-alert" id="chat-error" hidden></div>
+        </div>
+
+        <aside class="chat-aside stack">
+            <div class="card">
+                <h3 class="card-title">💬 نصائح المحادثة</h3>
+                <ul class="tips-list mb-0">
+                    <li><strong>كن واضحًا</strong><span>اكتب تفاصيل الموعد والعنوان بدقة قبل الاتفاق.</span></li>
+                    <li><strong>احتفظ بالسجل</strong><span>كل ما تتفق عليه هنا موثّق في المحادثة.</span></li>
+                    <li><strong>ادفع بعد الإنجاز</strong><span>لا تحوّل أي مبالغ قبل إنهاء العمل ومراجعته.</span></li>
+                </ul>
+            </div>
+            <div class="card panel-mint small">
+                <strong>🔒 خصوصية التواصل</strong>
+                <p class="mb-0 mt-1">المحادثة خاصة بينك وبين الطرف الآخر، ولا تظهر لأي مستخدم آخر على المنصة.</p>
+            </div>
+        </aside>
     </div>
-
-    <div id="chat-error" class="s3-alert" hidden></div>
-    <div id="chat-notice" class="s3-notice s3-notice--warn" hidden></div>
-
-    <div id="chat-msgs" class="s3-msgs" role="log" aria-live="polite" aria-label="الرسائل"></div>
-
-    <form id="chat-form" class="s3-composer" novalidate>
-        <label for="chat-input" class="s3-sr">اكتب رسالتك</label>
-        <textarea id="chat-input" maxlength="1000" rows="2" placeholder="اكتب رسالتك… (Enter للإرسال، Shift+Enter لسطر جديد)"></textarea>
-        <button type="submit" id="chat-send" class="s3-btn">إرسال</button>
-    </form>
-</section>
+</div>
 
 @section Scripts {
-    <script src="~/js/chats-index.js"></script>
+    <script src="~/js/chat.js" asp-append-version="true"></script>
 }

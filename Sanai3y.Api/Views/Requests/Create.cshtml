@@ -1,45 +1,117 @@
 @{
-    ViewData["Title"] = "اطلب خدمة";
-    ViewData["RequireRole"] = "Customer";
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pages.css" />
+    ViewData["Title"] = "نشر طلب صيانة جديد";
 }
 
-<section class="s3-panel s3-panel--wide">
-    <h1>اطلب خدمة</h1>
-    <form id="create-form" class="s3-form" novalidate>
-        <div id="create-error" class="s3-alert" hidden></div>
+<div class="container page">
+    <nav class="breadcrumb" aria-label="مسار التنقل">
+        <a asp-controller="Home" asp-action="Index">الرئيسية</a>
+        <span class="sep">/</span>
+        <a asp-controller="Requests" asp-action="Mine">طلباتي</a>
+        <span class="sep">/</span>
+        <span>طلب جديد</span>
+    </nav>
 
-        <div class="s3-field">
-            <label for="c-profession">نوع الخدمة</label>
-            <select id="c-profession" name="professionId" required></select>
+    <div class="page-head">
+        <div>
+            <span class="pill pill-mint">✨ خدمة طلبية في دقائق</span>
+            <h1 class="mt-1">نشر طلب صيانة جديد</h1>
+            <p class="lead">اشرح مشكلتك بكل تفاصيل، وستصلك عروض أسعار من أفضل الفنيين المعتمدين في منطقتك خلال دقائق.</p>
         </div>
-        <div class="s3-field">
-            <label for="c-city">المدينة</label>
-            <select id="c-city" required></select>
-        </div>
-        <div class="s3-field">
-            <label for="c-district">الحي</label>
-            <select id="c-district" name="districtId" required disabled></select>
-        </div>
-        <div class="s3-field">
-            <label for="c-description">وصف المشكلة</label>
-            <textarea id="c-description" name="description" maxlength="1000" required
-                      placeholder="اشرح المشكلة بالتفصيل: ما الذي يحدث وأين وما الذي جربته"></textarea>
-        </div>
-        <div class="s3-field">
-            <label for="c-photos">صور المشكلة (اختياري، حتى 3 صور)</label>
-            <input id="c-photos" name="photos" type="file" multiple accept=".jpg,.jpeg,.png,image/jpeg,image/png" />
-            <ul id="c-photos-list" class="s3-filelist" hidden></ul>
-            <p class="s3-hint">JPG أو PNG، حتى 5 ميجابايت للصورة.</p>
-        </div>
-        <p class="s3-hint">سيصل طلبك إلى الصنايعية الموثّقين في هذا الحي، وينتهي تلقائياً بعد 7 أيام إن لم تقبل عرضاً.</p>
+    </div>
 
-        <button type="submit" id="create-submit" class="s3-btn">نشر الطلب</button>
-    </form>
-</section>
+    <div class="create-layout">
+        <form class="card card-lg create-form" id="create-request-form" enctype="multipart/form-data" novalidate>
+            <div class="alert alert-error" id="create-error" hidden></div>
+
+            <fieldset class="step-block">
+                <legend><span class="step-tag">١</span> التخصص المهني المطلوب <span class="req">*</span></legend>
+                <p class="muted small">حدد نوع الخدمة التي تحتاجها لنجد لك أفضل الفنيين المتخصصين.</p>
+                <div class="select-wrap">
+                    <select class="select" id="req-profession" required></select>
+                </div>
+            </fieldset>
+
+            <fieldset class="step-block">
+                <legend><span class="step-tag">٢</span> المحافظة والحي / المنطقة <span class="req">*</span></legend>
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="req-city">المحافظة</label>
+                        <div class="select-wrap">
+                            <select class="select" id="req-city" required></select>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="req-district">الحي / المنطقة</label>
+                        <div class="select-wrap">
+                            <select class="select" id="req-district" disabled required></select>
+                        </div>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="step-block">
+                <legend><span class="step-tag">٣</span> تفاصيل المشكلة والعمل المطلوب <span class="req">*</span></legend>
+                <div class="field">
+                    <textarea class="textarea" id="req-description" rows="6" maxlength="1000" required
+                              placeholder="اكتب تفاصيل المشكلة بدقة: كيف بدأت؟ ما الذي جربته؟ ومتى يناسبك الموعد؟"></textarea>
+                    <div class="row-between">
+                        <span class="hint">كلما زادت التفاصيل، كلما كانت العروض أدقّ وأسرع.</span>
+                        <span class="hint"><span id="desc-count">0</span> / 1000 حرف</span>
+                    </div>
+                </div>
+            </fieldset>
+
+            <fieldset class="step-block">
+                <legend><span class="step-tag">٤</span> أرفق صورًا توضيحية للمشكلة <span class="muted small">(اختياري)</span></legend>
+                <label class="upload" for="req-photos">
+                    <span class="upload-ico" aria-hidden="true">📷</span>
+                    <strong>اسحب الصور هنا أو اضغط للتصفح من جهازك</strong>
+                    <span class="hint">صيغ مدعومة: JPG، PNG — حتى 3 صور، حجم أقصى 5 ميجابايت لكل صورة.</span>
+                    <input type="file" id="req-photos" accept="image/jpeg,image/png" multiple hidden />
+                </label>
+                <div class="photo-previews" id="photo-previews"></div>
+            </fieldset>
+
+            <div class="panel-mint info-note">
+                <span aria-hidden="true">⏱️</span>
+                <div>
+                    <strong>ملاحظة مهمة</strong>
+                    <p class="small mb-0">يبقى طلبك مفتوحًا لمدة 7 أيام من تاريخ النشر لاستلام عروض الأسعار، وبعدها تُغلق الطلبات تلقائيًا.</p>
+                </div>
+            </div>
+
+            <div class="create-actions">
+                <span class="muted small"><span aria-hidden="true">🔒</span> بياناتك ورقم هاتفك تبقى سرية ولا تُظهر إلا بعد الاتفاق.</span>
+                <button type="submit" class="btn btn-primary btn-lg" id="create-submit">نشر الطلب &larr;</button>
+            </div>
+        </form>
+
+        <aside class="create-aside stack">
+            <div class="card tips-card">
+                <h3 class="card-title"><span class="ico" aria-hidden="true">💡</span> نصائح للحصول على أفضل العروض</h3>
+                <ul class="tips-list">
+                    <li><strong>صور المشكلة بوضوح</strong><span>التقط صورًا من زوايا متعددة، وحدد الحجم أو المكان بدقة.</span></li>
+                    <li><strong>حدد الوقت المناسب</strong><span>اذكر الأوقات التي يمكنك فيها استقبال الفني.</span></li>
+                    <li><strong>اكتب الوصف بصورة مفصّلة</strong><span>وصف دقيق يساعد الفني على تقديم سعر عادل.</span></li>
+                </ul>
+                <div class="panel-soft small">
+                    🔒 <strong>ضمان الخصوصية</strong> — لا تشارك بياناتك الشخصية أو أرقامك في وصف الطلب.
+                </div>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title"><span class="ico" aria-hidden="true">🛡️</span> خدمة مجانية بالكامل</h3>
+                <p class="muted small mb-0">طلبك مجاني 100% ولا يُطلب منك أي رسوم قبل الاتفاق مع الفني، وبدون أي التزام.</p>
+            </div>
+
+            <div class="card panel-dark small">
+                <h3>ميثاق شرف صنايعي</h3>
+                <p class="mb-0" style="color:#c7d4c8;">نلتزم بتقديم خدمة من الطراز الأول، مع الحرص على الجودة والشفافية والقيمة العادلة.</p>
+            </div>
+        </aside>
+    </div>
+</div>
 
 @section Scripts {
-    <script src="~/js/requests-create.js"></script>
+    <script src="~/js/request-create.js" asp-append-version="true"></script>
 }

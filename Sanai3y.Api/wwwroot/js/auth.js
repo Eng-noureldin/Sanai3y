@@ -1,196 +1,192 @@
-// Sanai3y.Api/wwwroot/js/auth.js
-// Session (JWT + user in localStorage), the client-side page guard, and role-based navigation.
-// The guard only hides the UI. The real protection is [Authorize] on the /api actions.
-(function () {
-  'use strict';
+/*
+ * Sanai3y authentication pages (login + register).
+ * Posts to the Auth API, stores the session, and lets the browser send the token to
+ * the MVC shell through a mirrored cookie so server-side [Authorize] on pages works.
+ */
+(function (global) {
+    'use strict';
 
-  var USER_KEY = 'sanai3y.user';
-  var LOGIN_URL = '/account/login';
+    const { $, $$, setBusy, alert, errorMessage, toast } = global.SanaiUi;
 
-  // Where each role lands after login when there is no returnUrl.
-  // Every role now has its landing page.
-  var HOME_BY_ROLE = { Customer: '/requests/mine', Worker: '/worker/requests', Admin: '/admin' };
+    const AUTH_COOKIE = 'sanai3y.auth';
+    const ROLE_HOME = { Customer: '/requests/mine', Worker: '/worker/requests', Admin: '/admin' };
 
-  // ---------- Session ----------
-  function decodeToken(token) {
-    try {
-      var payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      var json = decodeURIComponent(atob(payload).split('').map(function (c) {
-        return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
-      }).join(''));
-      return JSON.parse(json);
-    } catch (e) { return null; }
-  }
+    // Mirror the bearer token into a path-wide cookie so page requests carry it.
+    function rememberForPages(token) {
+        const seconds = 60 * 60 * 24 * 7;
+        document.cookie = `${AUTH_COOKIE}=${encodeURIComponent(token)}; path=/; max-age=${seconds}; samesite=lax`;
+    }
 
-  function isTokenExpired(token) {
-    var claims = decodeToken(token);
-    if (!claims || !claims.exp) return true;
-    return claims.exp * 1000 <= Date.now();
-  }
+    function forgetFromPages() {
+        document.cookie = `${AUTH_COOKIE}=; path=/; max-age=0; samesite=lax`;
+    }
 
-  function readUser() {
-    try {
-      var raw = localStorage.getItem(USER_KEY);
-      return raw ? JSON.parse(raw) : null;
-    } catch (e) { return null; }
-  }
+    function landingFor(role, returnUrl) {
+        if (returnUrl && returnUrl.charAt(0) === '/' && returnUrl.indexOf('//') !== 0) return returnUrl;
+        return ROLE_HOME[role] || '/';
+    }
 
-  function clearSession() {
-    window.SanaiApi.clearToken();
-    try { localStorage.removeItem(USER_KEY); } catch (e) { /* storage blocked */ }
-  }
+    function completeSignIn(result, button, returnUrl) {
+        const user = global.SanaiSession.signIn(result);
+        rememberForPages(result.token);
+        toast(`أهلاً بك، ${user.fullName.split(' ')[0]}!`, 'success');
+        setTimeout(() => { global.location.href = landingFor(user.role, returnUrl); }, 450);
+    }
 
-  function isLoggedIn() {
-    var token = window.SanaiApi.getToken();
-    if (!token || !readUser()) return false;
-    if (isTokenExpired(token)) { clearSession(); return false; }
-    return true;
-  }
+    function wirePasswordToggles() {
+        $$('[data-toggle-password]').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById(button.dataset.togglePassword);
+                if (!input) return;
+                const show = input.type === 'password';
+                input.type = show ? 'text' : 'password';
+                button.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+            });
+        });
+    }
 
-  function currentUser() {
-    return isLoggedIn() ? readUser() : null;
-  }
+    // ------------------------------------------------------------- login
 
-  function role() {
-    var u = currentUser();
-    return u ? u.role : null;
-  }
+    function initLogin() {
+        const form = $('#login-form');
+        if (!form) return;
 
-  function hasRole(roles) {
-    var current = role();
-    if (!current) return false;
-    var list = [].concat(roles || []).filter(Boolean);
-    return list.length === 0 || list.indexOf(current) !== -1;
-  }
+        $$('[data-demo]').forEach((button) => {
+            button.addEventListener('click', () => {
+                $('#email').value = button.dataset.demo;
+                $('#password').value = 'Demo@1234';
+            });
+        });
 
-  // Stores the AuthResultDto { token, userId, fullName, role } returned by POST auth/login and auth/register.
-  function saveSession(result) {
-    var roleName = window.SanaiUi.roleName(result.role);
-    window.SanaiApi.setToken(result.token);
-    try {
-      localStorage.setItem(USER_KEY, JSON.stringify({ userId: result.userId, fullName: result.fullName, role: roleName }));
-    } catch (e) { /* storage blocked */ }
-    return readUser();
-  }
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const box = $('#login-error');
+            alert(box, '');
 
-  // ---------- Redirects ----------
-  // Only same-site paths are allowed as returnUrl (blocks open redirects).
-  function safeReturnUrl(url) {
-    if (!url || url.charAt(0) !== '/' || url.charAt(1) === '/' || url.charAt(1) === '\\') return null;
-    return url;
-  }
+            const email = $('#email').value.trim();
+            const password = $('#password').value;
+            if (!email || !password) {
+                alert(box, 'يرجى إدخال البريد الإلكتروني وكلمة المرور.');
+                return;
+            }
 
-  function goToLogin() {
-    var here = window.location.pathname + window.location.search;
-    var target = LOGIN_URL;
-    if (here.indexOf('/account/') !== 0) target += '?returnUrl=' + encodeURIComponent(here);
-    window.location.replace(target);
-  }
+            const button = $('#login-submit');
+            setBusy(button, true, 'جارٍ الدخول…');
+            try {
+                const result = await global.SanaiApi.post('/api/auth/login', { email, password });
+                completeSignIn(result, button, form.returnUrl.value);
+            } catch (error) {
+                setBusy(button, false);
+                alert(box, localizeError(error));
+            }
+        });
+    }
 
-  // Call after a successful login/register.
-  function afterLogin(result, returnUrl) {
-    var user = saveSession(result);
-    window.location.assign(safeReturnUrl(returnUrl) || HOME_BY_ROLE[user.role] || '/');
-  }
+    // ---------------------------------------------------------- register
 
-  function logout() {
-    if (window.SanaiRealtime) window.SanaiRealtime.stop();
-    clearSession();
-    window.location.assign('/');
-  }
+    function passwordScore(value) {
+        let score = 0;
+        if (value.length >= 8) score++;
+        if (/[A-Za-z\u0600-\u06FF]/.test(value) && /\d/.test(value)) score++;
+        if (value.length >= 12 || /[^A-Za-z0-9]/.test(value)) score++;
+        return score;
+    }
 
-  // Called by api.js when the server rejects a token that was sent.
-  function expireSession() {
-    clearSession();
-    if (window.SanaiRealtime) window.SanaiRealtime.stop();
-    if (window.location.pathname.indexOf('/account/') !== 0) goToLogin();
-  }
+    function initRegister() {
+        const form = $('#register-form');
+        if (!form) return;
 
-  // ---------- Page guard ----------
-  // roles: 'Customer' | ['Customer','Worker'] | [] (any logged-in user).
-  // Returns true when the visitor may stay; otherwise redirects and returns false.
-  function requireRole(roles) {
-    if (!isLoggedIn()) { goToLogin(); return false; }
-    if (!hasRole(roles)) { window.location.replace('/'); return false; }
-    return true;
-  }
+        const password = $('#password');
+        const strength = $('#strength');
 
-  // <body data-require-role="Customer,Worker"> (set by _Layout from ViewData["RequireRole"]).
-  // An empty value means "any logged-in user". The content stays hidden until the guard passes.
-  function enforceBodyGuard() {
-    var body = document.body;
-    if (!body.hasAttribute('data-require-role')) return;
-    var roles = body.getAttribute('data-require-role').split(',').map(function (r) { return r.trim(); }).filter(Boolean);
-    if (requireRole(roles)) body.classList.add('s3-ready');
-  }
+        password.addEventListener('input', () => {
+            const score = passwordScore(password.value);
+            strength.dataset.score = String(score);
+            const label = $('#strength-label');
+            if (!password.value) {
+                label.textContent = 'استخدم ٨ رموز على الأقل، تتضمن حرفًا ورقمًا أو رمزًا كبيرًا.';
+            } else if (score <= 1) {
+                label.textContent = 'كلمة مرور ضعيفة.';
+            } else if (score === 2) {
+                label.textContent = 'كلمة مرور متوسطة.';
+            } else {
+                label.textContent = 'كلمة مرور قوية.';
+            }
+        });
 
-  // ---------- Navigation ----------
-  // data-show="guest" | "auth" | "Customer" | "Worker" | "Admin" (space separated, any match shows it).
-  function applyNav() {
-    var logged = isLoggedIn();
-    var current = role();
-    document.querySelectorAll('[data-show]').forEach(function (el) {
-      var rules = el.getAttribute('data-show').split(/\s+/);
-      var visible = rules.some(function (rule) {
-        if (rule === 'guest') return !logged;
-        if (rule === 'auth') return logged;
-        return logged && rule === current;
-      });
-      el.hidden = !visible;
-    });
+        $$('input[name="role"]').forEach((radio) => {
+            radio.addEventListener('change', () => {
+                const hint = $('#role-hint');
+                if (radio.value === '2' && radio.checked) {
+                    hint.innerHTML = 'قدّم خدماتك المهنية وشهاداتك ليتم توثيق حسابك من فريق صنايعي.';
+                } else if (radio.checked) {
+                    hint.textContent = 'نحن نبحث عن فنيين موثوقين لإصلاحات وصيانة منزلك بكل سهولة وضمان معتمد.';
+                }
+            });
+        });
 
-    var user = currentUser();
-    document.querySelectorAll('[data-user-name]').forEach(function (el) {
-      el.textContent = user ? user.fullName : '';
-    });
-    document.querySelectorAll('[data-user-role]').forEach(function (el) {
-      el.textContent = user ? window.SanaiUi.roleLabel(user.role) : '';
-    });
-    var path = window.location.pathname.replace(/\/+$/, '') || '/';
-    document.querySelectorAll('.s3-nav a[href]').forEach(function (a) {
-      var href = a.getAttribute('href').replace(/\/+$/, '') || '/';
-      var active = href === '/' ? path === '/' : (path === href || path.indexOf(href + '/') === 0);
-      if (active) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
-    });
-  }
+        form.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const box = $('#register-error');
+            alert(box, '');
 
-  // Click handlers are bound once, on the document, so re-running applyNav() never stacks listeners.
-  var handlersBound = false;
-  function bindHandlersOnce() {
-    if (handlersBound) return;
-    handlersBound = true;
-    document.addEventListener('click', function (e) {
-      var logoutEl = e.target.closest('[data-logout]');
-      if (logoutEl) { e.preventDefault(); logout(); return; }
+            const role = Number((form.querySelector('input[name="role"]:checked') || {}).value || 1);
+            const payload = {
+                fullName: $('#fullName').value.trim(),
+                email: $('#email').value.trim(),
+                phoneNumber: $('#phoneNumber').value.trim(),
+                password: password.value,
+                role
+            };
 
-      var toggle = e.target.closest('[data-nav-toggle]');
-      var nav = document.getElementById('s3-nav');
-      if (toggle && nav) {
-        var open = nav.classList.toggle('is-open');
-        toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      }
-    });
-  }
+            if (payload.fullName.length < 2) {
+                alert(box, 'يرجى إدخال الاسم بالكامل.');
+                return;
+            }
+            if (payload.password.length < 8) {
+                alert(box, 'كلمة المرور يجب أن تكون ٨ أحرف على الأقل.');
+                return;
+            }
+            if (!$('#terms').checked) {
+                alert(box, 'يجب الموافقة على شروط الاستخدام وسياسة الخصوصية.');
+                return;
+            }
 
-  function init() {
-    bindHandlersOnce();
-    enforceBodyGuard();
-    applyNav();
-  }
+            const button = $('#register-submit');
+            setBusy(button, true, 'جارٍ الإنشاء…');
+            try {
+                const result = await global.SanaiApi.post('/api/auth/register', payload);
+                completeSignIn(result, button, null);
+            } catch (error) {
+                setBusy(button, false);
+                alert(box, localizeError(error));
+            }
+        });
+    }
 
-  window.SanaiAuth = {
-    isLoggedIn: isLoggedIn,
-    user: currentUser,
-    role: role,
-    hasRole: hasRole,
-    saveSession: saveSession,
-    afterLogin: afterLogin,
-    logout: logout,
-    expireSession: expireSession,
-    requireRole: requireRole,
-    safeReturnUrl: safeReturnUrl
-  };
+    // ---------------------------------------------------------- errors
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
-})();
+    function localizeError(error) {
+        const map = {
+            'Email is already registered.': 'هذا البريد الإلكتروني مسجل بالفعل.',
+            'Invalid email or password.': 'البريد الإلكتروني أو كلمة المرور غير صحيحة.',
+            'Account is suspended.': 'هذا الحساب موقوف. يرجى التواصل مع الدعم.'
+        };
+        const message = errorMessage(error);
+        return map[message] || message;
+    }
+
+    function init() {
+        wirePasswordToggles();
+        initLogin();
+        initRegister();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+
+    global.SanaiAuth = { rememberForPages, forgetFromPages };
+})(window);

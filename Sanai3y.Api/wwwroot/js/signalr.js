@@ -1,88 +1,65 @@
-// Sanai3y.Api/wwwroot/js/signalr.js
-// One SignalR connection to /hubs/chat for the whole site.
-// Server -> client: ReceiveNotification, ReceiveMessage. Client -> server: JoinConversation, SendMessage.
-// Pages listen to document events:
-//   'sanai3y:notification'  event.detail = { data, args }
-//   'sanai3y:message'       event.detail = { data, args }   (data = first argument sent by the hub)
-(function () {
-  'use strict';
+/*
+ * Sanai3y real-time helper (SignalR).
+ *
+ * Requires the browser SignalR client to be loaded first, e.g.:
+ *   <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8/dist/browser/signalr.min.js"></script>
+ * or a libman copy under wwwroot/lib/signalr/signalr.min.js.
+ *
+ * If the client library is missing, this file does nothing (pages still work without live updates).
+ *
+ * The hub authenticates with ?access_token= (handled by Program.cs), so it works from the browser.
+ */
+(function (global) {
+    'use strict';
 
-  var connection = null;
-  var starting = null;
-  var joined = {}; // conversation ids to re-join after a reconnect
+    let connection = null;
 
-  function emit(name, args) {
-    document.dispatchEvent(new CustomEvent(name, { detail: { data: args[0], args: args } }));
-  }
+    function start() {
+        if (!global.signalR) return null;                 // client lib not loaded — skip
+        if (!global.SanaiApi || !global.SanaiApi.getToken()) return null;
+        if (connection) return connection;
 
-  function build() {
-    var conn = new window.signalR.HubConnectionBuilder()
-      .withUrl('/hubs/chat', {
-        accessTokenFactory: function () { return window.SanaiApi.getToken() || ''; }
-      })
-      .withAutomaticReconnect()
-      .build();
+        connection = new global.signalR.HubConnectionBuilder()
+            .withUrl('/hubs/chat', {
+                accessTokenFactory: () => global.SanaiApi.getToken()
+            })
+            .withAutomaticReconnect()
+            .build();
 
-    conn.on('ReceiveNotification', function () { emit('sanai3y:notification', Array.prototype.slice.call(arguments)); });
-    conn.on('ReceiveMessage', function () { emit('sanai3y:message', Array.prototype.slice.call(arguments)); });
+        connection.on('ReceiveNotification', (notification) => {
+            global.dispatchEvent(new CustomEvent('sanai3y:notification', { detail: notification }));
+        });
 
-    conn.onreconnected(function () {
-      Object.keys(joined).forEach(function (id) {
-        conn.invoke('JoinConversation', Number(id)).catch(function () { /* the next send will report it */ });
-      });
-      document.dispatchEvent(new CustomEvent('sanai3y:reconnected'));
-    });
-    return conn;
-  }
+        connection.on('ReceiveMessage', (message) => {
+            global.dispatchEvent(new CustomEvent('sanai3y:message', { detail: message }));
+        });
 
-  // Returns the connection, or null when the client library is missing or nobody is logged in.
-  function start() {
-    if (!window.signalR) { console.warn('SignalR client library is not loaded.'); return Promise.resolve(null); }
-    if (!window.SanaiAuth || !window.SanaiAuth.isLoggedIn()) return Promise.resolve(null);
-    if (connection && connection.state === 'Connected') return Promise.resolve(connection);
-    if (starting) return starting;
+        // Re-read the token on reconnect; drop the connection on a final failure.
+        connection.onclose(() => { connection = null; });
 
-    connection = build();
-    starting = connection.start()
-      .then(function () { return connection; })
-      .catch(function (e) { console.error('SignalR start failed', e); connection = null; return null; })
-      .then(function (conn) { starting = null; return conn; });
-    return starting;
-  }
+        connection.start().catch(() => { connection = null; });
 
-  function stop() {
-    joined = {};
-    if (!connection) return Promise.resolve();
-    var conn = connection;
-    connection = null;
-    return conn.stop().catch(function () { /* already stopped */ });
-  }
+        return connection;
+    }
 
-  async function ready() {
-    var conn = await start();
-    if (!conn) throw new Error('تعذر الاتصال بالمحادثة المباشرة. حدّث الصفحة وحاول مرة أخرى.');
-    return conn;
-  }
+    async function stop() {
+        if (!connection) return;
+        try { await connection.stop(); } catch { /* ignore */ }
+        connection = null;
+    }
 
-  async function joinConversation(conversationId) {
-    var conn = await ready();
-    await conn.invoke('JoinConversation', Number(conversationId));
-    joined[conversationId] = true;
-  }
+    const SanaiRealtime = {
+        start: start,
+        stop: stop,
+        get connection() { return connection; }
+    };
 
-  async function sendMessage(conversationId, text) {
-    var conn = await ready();
-    return conn.invoke('SendMessage', Number(conversationId), text);
-  }
+    global.SanaiRealtime = SanaiRealtime;
 
-  window.SanaiRealtime = {
-    start: start,
-    stop: stop,
-    joinConversation: joinConversation,
-    sendMessage: sendMessage
-  };
-
-  function boot() { start(); }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
-})();
+    // Start automatically once the page is ready.
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+})(window);

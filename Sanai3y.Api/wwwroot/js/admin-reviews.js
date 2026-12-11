@@ -1,89 +1,134 @@
-// Sanai3y.Api/wwwroot/js/admin-reviews.js
-// Reviews: GET admin/reviews, hide one with POST admin/reviews/{id}/hide
-// (the server recalculates the worker's average rating when a review is hidden).
-// Errors: the button is always restored; when the server reports a changed state the list is refreshed.
-(function () {
-  'use strict';
+/*
+ * Sanai3y admin reviews.
+ * Lists every review (visible and hidden) from GET /api/admin/reviews and lets the admin
+ * hide a review through POST /api/admin/reviews/{id}/hide. Hiding is one-way.
+ */
+(function (global) {
+    'use strict';
 
-  var esc = SanaiUi.escapeHtml;
-  var list = document.getElementById('reviews-list');
-  var filter = document.getElementById('rv-filter');
-  var count = document.getElementById('reviews-count');
-  var items = [];
+    const { $, el, clear, formatDate, formatNumber, stars, avatar, setBusy, errorMessage, alert, toast } = global.SanaiUi;
 
-  function num(n) { return new Intl.NumberFormat('ar-EG').format(n); }
-  function stars(n) {
-    var s = Math.max(0, Math.min(5, Math.round(Number(n) || 0)));
-    return '<span class="s3-stars" role="img" aria-label="' + s + ' من 5">' + '★'.repeat(s) + '☆'.repeat(5 - s) + '</span>';
-  }
+    let page = 1;
+    const pageSize = 10;
 
-  function renderCard(r) {
-    var hidden = r.isHidden === true;
-    var worker = r.workerName || r.workerFullName || '';
-    var customer = r.customerName || r.customerFullName || '';
-    return '<li class="s3-card s3-card--column" data-id="' + esc(r.id) + '">' +
-      '<div class="s3-row">' + stars(r.stars) + (hidden ? SanaiUi.pill('مخفي', 'hidden') : '') + '</div>' +
-      '<div class="s3-meta">' +
-        (worker ? '<span>عن الصنايعي: ' + esc(worker) + '</span>' : '') +
-        (customer ? '<span>من العميل: ' + esc(customer) + '</span>' : '') +
-        '<span>' + esc(SanaiUi.formatDate(r.createdAt, true)) + '</span>' +
-      '</div>' +
-      (r.comment ? '<p>' + esc(r.comment) + '</p>' : '<p class="s3-hint">بدون تعليق.</p>') +
-      (hidden ? '' : '<div class="s3-row"><button type="button" class="s3-btn s3-btn--danger s3-btn--small js-hide">إخفاء التقييم</button></div>') +
-      '</li>';
-  }
+    function reviewCard(review) {
+        const card = el('article', { class: 'card review-admin-card' + (review.isHidden ? ' is-hidden-review' : '') });
 
-  function render() {
-    var wanted = filter.value;
-    var shown = items.filter(function (r) {
-      return !wanted || (wanted === 'hidden') === (r.isHidden === true);
-    });
-    count.textContent = num(shown.length) + ' تقييم';
-    list.innerHTML = shown.length
-      ? shown.map(renderCard).join('')
-      : '<li class="s3-empty">' + (items.length ? 'لا توجد تقييمات بهذا الفلتر.' : 'لا توجد تقييمات بعد.') + '</li>';
-  }
+        card.appendChild(el('div', { class: 'review-admin-head' },
+            el('div', { class: 'review-admin-people' },
+                el('div', { class: 'mini-user-body' },
+                    el('strong', null, review.workerName),
+                    el('span', { class: 'muted tiny' }, `قيّم بواسطة ${review.customerName}`)
+                )
+            ),
+            el('div', { class: 'review-admin-meta' },
+                stars(review.stars),
+                review.isHidden ? el('span', { class: 'pill pill-rejected tiny' }, 'مخفي') : null
+            )
+        ));
 
-  async function load() {
-    SanaiUi.clearError('#reviews-error');
-    list.innerHTML = '<li class="s3-empty">جارٍ التحميل…</li>';
-    try {
-      var data = await SanaiApi.get('admin/reviews');
-      items = Array.isArray(data) ? data : (data && data.items) || [];
-      render();
-    } catch (err) {
-      items = [];
-      count.textContent = '';
-      list.innerHTML = '<li class="s3-empty">تعذر تحميل التقييمات. <button type="button" class="s3-link js-retry">إعادة المحاولة</button></li>';
-      SanaiUi.showError('#reviews-error', err);
+        card.appendChild(el('p', { class: 'review-admin-comment' }, review.comment || 'بدون تعليق.'));
+
+        const foot = el('div', { class: 'review-admin-foot' },
+            el('span', { class: 'muted tiny' }, `${formatDate(review.createdAt)} · طلب #${formatNumber(review.jobRequestId)}`)
+        );
+        if (!review.isHidden) {
+            foot.appendChild(el('button', {
+                class: 'btn btn-link danger btn-sm', type: 'button',
+                onclick: () => openHide(review)
+            }, 'إخفاء التقييم'));
+        }
+        card.appendChild(foot);
+        return card;
     }
-  }
 
-  list.addEventListener('click', async function (e) {
-    var btn = e.target.closest('button');
-    if (!btn) return;
-    if (btn.classList.contains('js-retry')) { load(); return; }
-    if (!btn.classList.contains('js-hide')) return;
-    var card = btn.closest('li[data-id]');
-    if (!card) return;
+    function openHide(review) {
+        const body = $('#hide-modal-body');
+        clear(body);
 
-    SanaiUi.disarmOthers(list, btn);
-    if (!SanaiUi.armed(btn, 'تأكيد الإخفاء؟')) return;
+        const confirm = el('button', { class: 'btn btn-danger', type: 'button' }, 'نعم، أخفِ التقييم');
+        confirm.addEventListener('click', async () => {
+            setBusy(confirm, true, 'جارٍ الإخفاء…');
+            try {
+                await global.SanaiApi.post(`/api/admin/reviews/${review.id}/hide`);
+                review.isHidden = true;
+                toast('تم إخفاء التقييم.', 'info');
+                closeHide();
+                paint();
+            } catch (err) {
+                setBusy(confirm, false);
+                toast(errorMessage(err), 'error');
+            }
+        });
 
-    var id = card.getAttribute('data-id');
-    var result = await SanaiUi.withButton(btn, 'جارٍ الإخفاء…', function () {
-      return SanaiApi.post('admin/reviews/' + encodeURIComponent(id) + '/hide');
-    });
-    if (result.ok) {
-      items.forEach(function (r) { if (String(r.id) === id) r.isHidden = true; });
-      SanaiUi.toast('تم إخفاء التقييم وإعادة حساب تقييم الصنايعي.');
-      render();
+        body.appendChild(el('div', { class: 'stack' },
+            el('p', null, `سيتم إخفاء تقييم ${review.customerName} عن ${review.workerName} ولن يظهر للزوار.`),
+            el('div', { class: 'admin-modal-actions' },
+                confirm,
+                el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeHide }, 'تراجع'))
+        ));
+        $('#hide-modal').hidden = false;
+    }
+
+    function closeHide() { $('#hide-modal').hidden = true; }
+
+    let items = [];
+
+    function paint() {
+        const list = $('#reviews-list');
+        clear(list);
+        if (!items.length) {
+            $('#reviews-empty').classList.remove('is-hidden');
+            return;
+        }
+        $('#reviews-empty').classList.add('is-hidden');
+        items.forEach((review) => list.appendChild(reviewCard(review)));
+    }
+
+    function paintPager(result) {
+        const pager = $('#reviews-pager');
+        clear(pager);
+        if (!result || result.totalPages <= 1) { pager.hidden = true; return; }
+        pager.hidden = false;
+        pager.appendChild(el('button', {
+            class: 'btn btn-ghost btn-sm', type: 'button', disabled: !result.hasPreviousPage,
+            onclick: () => { page = Math.max(1, page - 1); load(); }
+        }, 'السابق ←'));
+        pager.appendChild(el('span', { class: 'muted small' }, `صفحة ${formatNumber(result.page)} من ${formatNumber(result.totalPages)}`));
+        pager.appendChild(el('button', {
+            class: 'btn btn-ghost btn-sm', type: 'button', disabled: !result.hasNextPage,
+            onclick: () => { page += 1; load(); }
+        }, '→ التالي'));
+    }
+
+    async function load() {
+        const box = $('#reviews-error');
+        box.hidden = true;
+        try {
+            const result = await global.SanaiApi.get(`/api/admin/reviews?page=${page}&pageSize=${pageSize}`);
+            items = (result && result.items) || [];
+            paint();
+            paintPager(result);
+        } catch (error) {
+            box.hidden = false;
+            box.textContent = errorMessage(error);
+        }
+    }
+
+    function init() {
+        if (!$('#reviews-list')) return;
+        document.addEventListener('click', (event) => {
+            if (event.target.matches('[data-close-hide-modal]')) closeHide();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !$('#hide-modal').hidden) closeHide();
+        });
+        load();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
     } else {
-      SanaiUi.toast(result.error.message, 'error');
-      if (SanaiUi.isStale(result.error)) load(); // e.g. already hidden by another admin
+        init();
     }
-  });
-
-  filter.addEventListener('change', render);
-  load();
-})();
+})(window);
