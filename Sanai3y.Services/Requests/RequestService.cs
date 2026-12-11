@@ -193,6 +193,7 @@ public class RequestService : IRequestService
             .Include(r => r.Photos)
             .Include(r => r.Quotes)
             .Include(r => r.AcceptedQuote).ThenInclude(q => q!.Worker).ThenInclude(w => w.User)
+            .Include(r => r.Review)
             .FirstOrDefaultAsync(r => r.Id == id);
 
         if (request == null)
@@ -240,7 +241,8 @@ public class RequestService : IRequestService
             CancelReason = isParticipantOrAdmin ? request.CancelReason : null,
             PhotoUrls = request.Photos.Select(p => p.Url).ToList(),
             CustomerName = request.Customer.FullName,
-            WorkerName = isParticipantOrAdmin ? acceptedWorker?.FullName : null
+            WorkerName = isParticipantOrAdmin ? acceptedWorker?.FullName : null,
+            HasReview = request.Review != null
         };
 
         // Quotes are paged into the details response so the quotes table renders
