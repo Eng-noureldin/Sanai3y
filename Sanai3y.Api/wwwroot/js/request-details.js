@@ -525,14 +525,13 @@
         openModal('إنهاء الطلب', body);
     }
 
-    // ------------------------------------------------------------ review
-
+    // The customer rates the accepted worker once, after the job is completed.
     function renderReview(r) {
         const section = $('#review-section');
         const body = $('#review-body');
         clear(body);
 
-        if (!isCustomer() || r.status !== 'Completed' || !r.workerName) {
+        if (!isCustomer() || r.status !== 'Completed' || r.hasReview) {
             section.hidden = true;
             return;
         }

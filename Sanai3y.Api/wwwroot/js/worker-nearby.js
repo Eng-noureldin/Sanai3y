@@ -42,7 +42,9 @@
     }
 
     async function load() {
+        const notice = $('#nearby-notice');
         const errorBox = $('#nearby-error');
+        notice.hidden = true;
         errorBox.hidden = true;
         try {
             const result = await global.SanaiApi.get('/api/requests/nearby?pageSize=24');
@@ -57,7 +59,6 @@
             $('#nearby-empty').classList.add('is-hidden');
             items.forEach((request) => list.appendChild(requestCard(request)));
         } catch (error) {
-            const notice = $('#nearby-notice');
             // A worker whose account is not approved cannot list requests.
             if (/not approved/i.test(error.message)) {
                 notice.hidden = false;

@@ -18,5 +18,8 @@ public class RequestDetailsDto
     public string? WorkerName { get; set; }
     public string? AcceptedWorkerPhone { get; set; }
 
+    // True once the customer has rated the accepted worker; the page hides the review form.
+    public bool HasReview { get; set; }
+
     public List<RequestQuoteDto> Quotes { get; set; } = new();
 }

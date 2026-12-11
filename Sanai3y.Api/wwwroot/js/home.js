@@ -34,10 +34,6 @@
         return match ? match[1] : '🛠️';
     }
 
-    function countLabel(count) {
-        return `${count} فني متاح`;
-    }
-
     function renderProfessionCards() {
         const grid = $('#profession-cards');
         if (!grid) return;
