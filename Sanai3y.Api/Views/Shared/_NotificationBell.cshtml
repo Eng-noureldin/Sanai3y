@@ -1,17 +1,21 @@
-<div class="s3-bell" id="s3-bell" data-show="auth" hidden>
-    <button type="button" class="s3-bell__btn" id="s3-bell-btn" aria-label="الإشعارات"
-            aria-haspopup="true" aria-expanded="false" aria-controls="s3-bell-panel">
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"
-             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z" />
-            <path d="M10 20a2 2 0 0 0 4 0" />
-        </svg>
-        <span class="s3-bell__count" id="s3-bell-count" hidden>0</span>
+@*
+    Notification bell. Hidden until the user is signed in.
+    Live updates arrive through SanaiRealtime in wwwroot/js/signalr.js; the panel is
+    rendered by wwwroot/js/notifications.js.
+*@
+<div class="notif" id="notification-bell" hidden>
+    <button type="button" class="icon-btn notif-btn" id="notif-toggle"
+            aria-label="الإشعارات" aria-haspopup="true" aria-expanded="false">
+        <span aria-hidden="true">&#128276;</span>
+        <span class="bell-badge" id="notif-count" hidden>0</span>
     </button>
-    <div class="s3-bell__panel" id="s3-bell-panel" hidden>
-        <div class="s3-bell__title">الإشعارات</div>
-        <ul class="s3-bell__list" id="s3-bell-list">
-            <li class="s3-bell__empty">جارٍ التحميل…</li>
-        </ul>
+
+    <div class="bell-panel" id="notif-panel" hidden>
+        <div class="bp-head">
+            <span>الإشعارات</span>
+            <button type="button" class="btn-link small" id="notif-read-all">تعليم الكل كمقروء</button>
+        </div>
+        <ul class="bell-list" id="notif-list"></ul>
+        <div class="bell-empty" id="notif-empty" hidden>لا توجد إشعارات بعد.</div>
     </div>
 </div>

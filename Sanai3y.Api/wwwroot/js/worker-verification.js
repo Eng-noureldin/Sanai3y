@@ -1,77 +1,157 @@
-// Sanai3y.Api/wwwroot/js/worker-verification.js
-// Worker verification: shows the status (GET workers/me) and uploads the two photos
-// (POST workers/me/verification, multipart: idPhoto + selfie).
-(function () {
-  'use strict';
+/*
+ * Sanai3y worker verification.
+ * Shows the current verification state and, when allowed, uploads the ID photo and
+ * selfie as multipart data to POST /api/workers/me/verification.
+ */
+(function (global) {
+    'use strict';
 
-  var MAX_BYTES = 5 * 1024 * 1024;
-  var ALLOWED = /\.(jpe?g|png)$/i;
+    const { $, el, clear, setBusy, alert, errorMessage, toast, label } = global.SanaiUi;
 
-  var STATE_TEXT = {
-    NotSubmitted: 'ارفع صورة بطاقتك وصورة سيلفي معها ليراجع المشرف حسابك. لن تظهر في البحث ولن تصلك طلبات قبل التوثيق.',
-    Pending: 'استلمنا صورك وهي قيد المراجعة. سيصلك إشعار عند اتخاذ القرار.',
-    Approved: 'تم توثيق حسابك. أصبحت تظهر في البحث ويمكنك استقبال الطلبات وإرسال العروض.',
-    Rejected: 'تم رفض التوثيق. صحّح السبب المذكور وارفع الصور من جديد.'
-  };
-  var NOTICE_CLASS = { NotSubmitted: '', Pending: 's3-notice--warn', Approved: 's3-notice--ok', Rejected: 's3-notice--bad' };
+    const MAX_BYTES = 5 * 1024 * 1024;
 
-  var form = document.getElementById('verif-form');
-  var submit = document.getElementById('verif-submit');
-  var box = document.getElementById('verif-status');
+    function stateCard(status, reason) {
+        const map = {
+            NotSubmitted: {
+                title: 'لم تُرسل مستنداتك بعد',
+                text: 'ارفع صورة بطاقة الرقم القومي وصورة سيلفي واضحة لبدء عملية التوثيق.',
+                cls: 'alert-info'
+            },
+            Pending: {
+                title: 'مستنداتك قيد المراجعة',
+                text: 'استلمنا مستنداتك وجارٍ مراجعتها من الفريق. سنُخطرك فور اعتماد الحساب.',
+                cls: 'alert-warn'
+            },
+            Approved: {
+                title: 'حسابك موثّق ومعتمد',
+                text: 'تمت الموافقة على مستنداتك. يمكنك الآن استقبال طلبات العمل والتقديم على العروض.',
+                cls: 'alert-success'
+            },
+            Rejected: {
+                title: 'تم رفض المستندات',
+                text: reason ? `سبب الرفض: ${reason}` : 'يرجى إعادة إرسال صور واضحة.',
+                cls: 'alert-error'
+            }
+        };
+        const info = map[status] || map.NotSubmitted;
 
-  function checkFile(input, label) {
-    var file = input.files && input.files[0];
-    if (!file) return label + ': اختر ملفاً.';
-    if (!ALLOWED.test(file.name)) return label + ': الصيغة المسموحة JPG أو PNG فقط.';
-    if (file.size > MAX_BYTES) return label + ': الحجم الأقصى 5 ميجابايت.';
-    return null;
-  }
-
-  async function load() {
-    SanaiUi.clearError('#verif-error');
-    try {
-      var me = await SanaiApi.get('workers/me');
-      var state = SanaiUi.enumName('verification', me.verificationStatus) || 'NotSubmitted';
-
-      box.className = 's3-notice ' + NOTICE_CLASS[state];
-      document.getElementById('verif-badge').innerHTML = SanaiUi.badge('verification', state);
-      document.getElementById('verif-message').textContent = STATE_TEXT[state];
-
-      var reason = document.getElementById('verif-reason');
-      reason.hidden = !(state === 'Rejected' && me.rejectReason);
-      if (!reason.hidden) reason.textContent = 'سبب الرفض: ' + me.rejectReason;
-
-      document.getElementById('verif-next').hidden = state !== 'Approved';
-      box.hidden = false;
-      form.hidden = !(state === 'NotSubmitted' || state === 'Rejected');
-    } catch (err) {
-      SanaiUi.showError('#verif-error', err);
+        const wrap = el('div', { class: 'card card-lg stack', style: 'max-width:640px;margin-inline:auto;' },
+            el('div', { class: `alert ${info.cls}`, style: 'margin:0;' }, el('div', null,
+                el('strong', { style: 'display:block;margin-bottom:.2rem;' }, info.title),
+                el('span', null, info.text)
+            )),
+            el('a', { class: 'btn btn-primary', href: '/worker/profile' }, 'العودة إلى ملفي الشخصي')
+        );
+        return wrap;
     }
-  }
 
-  form.addEventListener('submit', async function (e) {
-    e.preventDefault();
-    SanaiUi.clearError('#verif-error');
-
-    var problem = checkFile(form.idPhoto, 'صورة البطاقة') || checkFile(form.selfie, 'صورة السيلفي');
-    if (problem) { SanaiUi.showError('#verif-error', new Error(problem)); return; }
-
-    var data = new FormData();
-    data.append('idPhoto', form.idPhoto.files[0]);
-    data.append('selfie', form.selfie.files[0]);
-
-    SanaiUi.setBusy(submit, true, 'جارٍ الرفع…');
-    try {
-      await SanaiApi.post('workers/me/verification', data);
-      form.reset();
-      SanaiUi.toast('تم رفع الصور. حسابك الآن قيد المراجعة.');
-      await load();
-    } catch (err) {
-      SanaiUi.showError('#verif-error', err);
-    } finally {
-      SanaiUi.setBusy(submit, false);
+    function paintStatus(status) {
+        const chip = $('#verification-status');
+        chip.className = 'pill ' + (status === 'Approved' ? 'pill-completed'
+            : status === 'Pending' ? 'pill-pending'
+                : status === 'Rejected' ? 'pill-rejected' : 'pill-muted');
+        chip.textContent = global.SanaiUi.statusLabel(status);
     }
-  });
 
-  load();
-})();
+    function showPreview(inputId, file) {
+        const drop = document.querySelector(`[data-preview="${inputId}"]`);
+        if (!drop) return;
+        clear(drop);
+        const url = URL.createObjectURL(file);
+        drop.classList.add('has-preview');
+        drop.appendChild(el('img', { src: url, alt: 'معاينة المستند', onload: () => URL.revokeObjectURL(url) }));
+        drop.appendChild(el('span', { class: 'preview-hint small' }, file.name));
+    }
+
+    function validateFile(input, fieldName) {
+        const file = input.files[0];
+        if (!file) return null;
+        if (!/^image\/(jpeg|png)$/i.test(file.type)) throw new Error(`${fieldName}: الصيغة غير مدعومة (JPG أو PNG فقط).`);
+        if (file.size > MAX_BYTES) throw new Error(`${fieldName}: الحجم أكبر من 5 ميجابايت.`);
+        return file;
+    }
+
+    async function submit() {
+        alert($('#verification-error'), '');
+        alert($('#verification-success'), '');
+
+        let idPhoto;
+        let selfie;
+        try {
+            idPhoto = validateFile($('#id-photo'), 'صورة البطاقة');
+            selfie = validateFile($('#selfie'), 'صورة السيلفي');
+        } catch (error) {
+            alert($('#verification-error'), error.message);
+            return;
+        }
+
+        if (!idPhoto || !selfie) {
+            alert($('#verification-error'), 'يرجى رفع صورة البطاقة وصورة السيلفي معًا.');
+            return;
+        }
+
+        const data = new FormData();
+        data.append('IdPhoto', idPhoto, idPhoto.name);
+        data.append('Selfie', selfie, selfie.name);
+
+        const button = $('#verification-submit');
+        setBusy(button, true, 'جارٍ الإرسال…');
+        try {
+            await global.SanaiApi.postForm('/api/workers/me/verification', data);
+            toast('تم إرسال مستنداتك للمراجعة.', 'success');
+            await load();
+        } catch (error) {
+            setBusy(button, false);
+            alert($('#verification-error'), errorMessage(error));
+        }
+    }
+
+    function wireUploads() {
+        ['#id-photo', '#selfie'].forEach((selector) => {
+            const input = $(selector);
+            input.addEventListener('change', () => {
+                const file = input.files[0];
+                if (file) showPreview(input.id, file);
+            });
+        });
+        $('#verification-submit').addEventListener('click', submit);
+    }
+
+    async function load() {
+        const holder = $('#verification-state');
+        try {
+            const profile = await global.SanaiApi.get('/api/workers/me');
+            paintStatus(profile.verificationStatus);
+
+            const canSubmit = profile.verificationStatus === 'NotSubmitted' || profile.verificationStatus === 'Rejected';
+            if (canSubmit) {
+                holder.hidden = true;
+                $('#verification-form-wrap').hidden = false;
+                if (profile.verificationStatus === 'Rejected' && profile.rejectReason) {
+                    alert($('#verification-error'), `تم رفض المستندات السابقة. السبب: ${profile.rejectReason}`, 'warn');
+                }
+            } else {
+                clear(holder);
+                holder.appendChild(stateCard(profile.verificationStatus, profile.rejectReason));
+                holder.hidden = false;
+                $('#verification-form-wrap').hidden = true;
+            }
+        } catch (error) {
+            holder.hidden = false;
+            clear(holder).appendChild(stateCard('NotSubmitted', null));
+            alert($('#verification-error'), errorMessage(error));
+        }
+    }
+
+    function init() {
+        if (!$('#verification-state')) return;
+        wireUploads();
+        load();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})(window);

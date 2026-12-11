@@ -1,252 +1,203 @@
-// Sanai3y.Api/wwwroot/js/admin-lookups.js
-// Admin lookups: cities, districts (per city) and professions: add, rename, activate / deactivate.
-//
-// The lookups write routes are not documented yet (Dev 6). They are all declared in KINDS below, in one place:
-//   list    GET   admin/cities | admin/cities/{cityId}/districts | admin/professions   -> [{ id, name, isActive }]
-//                 (falls back to the public active-only lists if the admin list answers 404/405)
-//   add     POST  admin/cities { name } | admin/districts { cityId, name } | admin/professions { name }
-//   rename  PUT   admin/{kind}/{id} { name }
-//   active  POST  admin/{kind}/{id}/active { isActive }
-//
-// Behaviour: Enter saves a rename, Escape cancels it (and clears an "add" box); only one row is edited at a time;
-// every button is restored after any error; a 404/409 (and a 400 on activate/deactivate) refreshes the list;
-// a 400 on add/rename keeps what you typed so you can fix it.
-(function () {
-  'use strict';
+/*
+ * Sanai3y admin lookups.
+ * One page for cities, districts and professions: list, add, rename and toggle the
+ * active flag through the /api/admin/lookups endpoints. Districts always belong to
+ * the selected city.
+ */
+(function (global) {
+    'use strict';
 
-  var esc = SanaiUi.escapeHtml;
-  var root = document.getElementById('lk-root');
-  var cityPicker = document.getElementById('lk-city');
-  var districtForm = root.querySelector('form[data-kind="districts"]');
-  var cityId = '';
-  var districtSeq = 0;
+    const { $, $$, el, clear, label, setBusy, errorMessage, alert, toast } = global.SanaiUi;
 
-  var KINDS = {
-    cities: {
-      list: function () { return 'admin/cities'; },
-      publicList: function () { return 'cities'; },
-      add: function () { return 'admin/cities'; },
-      addBody: function (name) { return { name: name }; },
-      rename: function (id) { return 'admin/cities/' + id; },
-      active: function (id) { return 'admin/cities/' + id + '/active'; },
-      noun: 'المدينة'
-    },
-    districts: {
-      list: function (parent) { return 'admin/cities/' + parent + '/districts'; },
-      publicList: function (parent) { return 'cities/' + parent + '/districts'; },
-      add: function () { return 'admin/districts'; },
-      addBody: function (name, parent) { return { cityId: Number(parent), name: name }; },
-      rename: function (id) { return 'admin/districts/' + id; },
-      active: function (id) { return 'admin/districts/' + id + '/active'; },
-      noun: 'الحي'
-    },
-    professions: {
-      list: function () { return 'admin/professions'; },
-      publicList: function () { return 'professions'; },
-      add: function () { return 'admin/professions'; },
-      addBody: function (name) { return { name: name }; },
-      rename: function (id) { return 'admin/professions/' + id; },
-      active: function (id) { return 'admin/professions/' + id + '/active'; },
-      noun: 'المهنة'
+    const KINDS = {
+        cities: { api: 'cities', title: 'المحافظة', placeholder: 'مثال: الجيزة' },
+        districts: { api: 'districts', title: 'المنطقة', placeholder: 'مثال: الشيخ زايد', needsCity: true },
+        professions: { api: 'professions', title: 'التخصص', placeholder: 'مثال: حداد' }
+    };
+
+    let kind = 'cities';
+    let cities = [];
+    let rows = [];
+
+    function endpoint(path) {
+        return `/api/admin/lookups/${KINDS[kind].api}${path || ''}`;
     }
-  };
 
-  function asArray(data) { return Array.isArray(data) ? data : (data && data.items) || []; }
-  function listEl(kind) { return root.querySelector('[data-list="' + kind + '"]'); }
-  function isActive(item) { return item.isActive !== false && item.active !== false; }
-  function gone(err) { return err.status === 404 || err.status === 409; } // the item changed or disappeared
+    // ------------------------------------------------------------- render
 
-  async function fetchItems(kind, parent) {
-    var k = KINDS[kind];
-    try {
-      return asArray(await SanaiApi.get(k.list(parent)));
-    } catch (err) {
-      if (err.status === 404 || err.status === 405) {
-        document.getElementById('lk-notice').hidden = false; // only the active items can be shown
-        return asArray(await SanaiApi.get(k.publicList(parent)));
-      }
-      throw err;
+    function row(item) {
+        const tr = el('tr', { class: item.isActive ? null : 'is-muted' });
+        tr.appendChild(el('td', null, el('span', { class: 'strong' }, label(item.name))));
+
+        if (kind === 'districts') {
+            tr.appendChild(el('td', { class: 'muted small' }, label(item.cityName)));
+        }
+
+        tr.appendChild(el('td', null,
+            el('span', { class: 'pill tiny ' + (item.isActive ? 'pill-completed' : 'pill-muted') },
+                item.isActive ? 'مفعّل' : 'متوقف')));
+
+        tr.appendChild(el('td', { class: 'cell-actions' },
+            el('button', { class: 'btn btn-link btn-sm', type: 'button', onclick: () => openRename(item) }, 'تعديل'),
+            el('button', {
+                class: 'btn btn-link btn-sm' + (item.isActive ? ' danger' : ''), type: 'button',
+                onclick: (e) => toggle(item, e.currentTarget)
+            }, item.isActive ? 'إيقاف' : 'تفعيل')
+        ));
+        return tr;
     }
-  }
 
-  // ---------- rendering ----------
-  function renderRow(kind, item) {
-    var active = isActive(item);
-    return '<li class="s3-lk__row' + (active ? '' : ' is-inactive') + '" data-kind="' + kind + '" data-id="' + esc(item.id) + '" data-name="' + esc(item.name) + '" data-active="' + (active ? '1' : '') + '">' +
-      '<span class="s3-lk__name">' + esc(item.name) + '</span>' +
-      (active ? SanaiUi.pill('نشط', 'active') : SanaiUi.pill('معطّل', 'blocked')) +
-      '<button type="button" class="s3-btn s3-btn--ghost s3-btn--small js-rename">تعديل الاسم</button>' +
-      '<button type="button" class="s3-btn s3-btn--small ' + (active ? 's3-btn--danger' : 's3-btn--ghost') + ' js-toggle">' + (active ? 'تعطيل' : 'تفعيل') + '</button>' +
-      '</li>';
-  }
+    function paint() {
+        const tbody = $('#lookup-table tbody');
+        clear(tbody);
 
-  // Puts a row back to normal from its own data attributes (no request). Returns the new row.
-  function restoreRow(li) {
-    var tmp = document.createElement('div');
-    tmp.innerHTML = renderRow(li.getAttribute('data-kind'), {
-      id: li.getAttribute('data-id'), name: li.getAttribute('data-name'), isActive: !!li.getAttribute('data-active')
-    });
-    var fresh = tmp.firstChild;
-    li.replaceWith(fresh);
-    return fresh;
-  }
+        $('#lookup-parent-head').hidden = kind !== 'districts';
+        rows.forEach((item) => tbody.appendChild(row(item)));
 
-  function emptyText(kind) {
-    return kind === 'districts' && !cityId ? 'اختر مدينة لعرض أحيائها.' : 'لا توجد عناصر بعد. أضف أول عنصر من النموذج أعلاه.';
-  }
-
-  async function refresh(kind) {
-    var ul = listEl(kind);
-    var parent = kind === 'districts' ? cityId : null;
-    if (kind === 'districts' && !cityId) { ul.innerHTML = '<li class="s3-empty">' + emptyText(kind) + '</li>'; return []; }
-
-    var seq = kind === 'districts' ? ++districtSeq : 0; // ignore a slow answer for a city that is no longer selected
-    try {
-      var items = await fetchItems(kind, parent);
-      if (kind === 'districts' && seq !== districtSeq) return [];
-      SanaiUi.clearError('#lk-error');
-      ul.innerHTML = items.length ? items.map(function (i) { return renderRow(kind, i); }).join('') : '<li class="s3-empty">' + emptyText(kind) + '</li>';
-      return items;
-    } catch (err) {
-      if (kind === 'districts' && seq !== districtSeq) return [];
-      ul.innerHTML = '<li class="s3-empty">تعذر تحميل القائمة. <button type="button" class="s3-link js-retry" data-kind="' + kind + '">إعادة المحاولة</button></li>';
-      SanaiUi.showError('#lk-error', err);
-      return [];
+        const empty = rows.length === 0;
+        $('#lookup-empty').classList.toggle('is-hidden', !empty);
+        $('#lookup-table').hidden = empty;
     }
-  }
 
-  async function loadCityPicker() {
-    var items = await refresh('cities');
-    var previous = cityId;
-    SanaiUi.fillSelect(cityPicker, items, { placeholder: 'اختر المدينة', selected: previous });
-    if (!items.some(function (c) { return String(c.id) === String(previous); })) cityId = '';
-    districtForm.hidden = !cityId;
-    return items;
-  }
+    // --------------------------------------------------------------- load
 
-  function reload(kind) { return kind === 'cities' ? loadCityPicker().then(function () { return refresh('districts'); }) : refresh(kind); }
+    async function loadCities() {
+        cities = await global.SanaiApi.get('/api/admin/lookups/cities');
+        const select = $('#lookup-city');
+        clear(select);
+        cities.forEach((city) => select.appendChild(el('option', { value: String(city.id) }, label(city.name))));
+    }
 
-  // ---------- add ----------
-  root.addEventListener('submit', async function (e) {
-    var form = e.target.closest('form.lk-add');
-    if (!form) return;
-    e.preventDefault();
-    var kind = form.getAttribute('data-kind');
-    var input = form.querySelector('input');
-    var name = input.value.trim();
-    if (!name) { SanaiUi.toast('اكتب الاسم أولاً.', 'error'); input.focus(); return; }
+    async function load() {
+        const box = $('#lookups-error');
+        box.hidden = true;
+        try {
+            rows = await global.SanaiApi.get(endpoint());
+            paint();
+        } catch (error) {
+            box.hidden = false;
+            box.textContent = errorMessage(error);
+        }
+    }
 
-    var k = KINDS[kind];
-    var result = await SanaiUi.withButton(form.querySelector('button'), 'جارٍ الإضافة…', function () {
-      return SanaiApi.post(k.add(), k.addBody(name, cityId));
-    });
-    if (result.ok) {
-      input.value = '';
-      SanaiUi.toast('تمت إضافة ' + k.noun + '.');
-      await reload(kind);
+    // -------------------------------------------------------------- write
+
+    async function add() {
+        const box = $('#lookups-error');
+        box.hidden = true;
+        const name = $('#lookup-name').value.trim();
+        if (name.length < 2) { box.hidden = false; box.textContent = 'أدخل اسمًا لا يقل عن حرفين.'; return; }
+
+        const button = $('#lookup-add-btn');
+        setBusy(button, true, '…');
+        try {
+            const payload = { name };
+            if (kind === 'districts') {
+                const cityId = Number($('#lookup-city').value);
+                if (!cityId) throw new Error('اختر المحافظة أولًا.');
+                payload.cityId = cityId;
+            }
+            await global.SanaiApi.post(endpoint(), payload);
+            $('#lookup-name').value = '';
+            toast(`تمت إضافة ${KINDS[kind].title}.`, 'success');
+            await load();
+        } catch (error) {
+            box.hidden = false;
+            box.textContent = errorMessage(error);
+        } finally {
+            setBusy(button, false);
+        }
+    }
+
+    async function toggle(item, button) {
+        setBusy(button, true, '…');
+        try {
+            await global.SanaiApi.post(endpoint(`/${item.id}/active`), { isActive: !item.isActive });
+            item.isActive = !item.isActive;
+            paint();
+            toast(item.isActive ? 'تم تفعيل العنصر.' : 'تم إيقاف العنصر.', 'info');
+        } catch (error) {
+            setBusy(button, false);
+            toast(errorMessage(error), 'error');
+        }
+    }
+
+    function openRename(item) {
+        $('#rename-modal-title').textContent = `تعديل اسم ${KINDS[kind].title}`;
+        const body = $('#rename-modal-body');
+        clear(body);
+
+        const input = el('input', { class: 'input', type: 'text', value: item.name, maxlength: '100' });
+        const error = el('div', { class: 'alert alert-error', hidden: true });
+
+        const save = el('button', { class: 'btn btn-primary', type: 'button' }, 'حفظ التعديل');
+        save.addEventListener('click', async () => {
+            error.hidden = true;
+            const name = input.value.trim();
+            if (name.length < 2) { error.hidden = false; error.textContent = 'أدخل اسمًا صحيحًا.'; return; }
+            setBusy(save, true, 'جارٍ الحفظ…');
+            try {
+                await global.SanaiApi.put(endpoint(`/${item.id}`), { name });
+                toast('تم تعديل الاسم.', 'success');
+                closeRename();
+                await load();
+            } catch (err) {
+                setBusy(save, false);
+                error.hidden = false;
+                error.textContent = errorMessage(err);
+            }
+        });
+
+        body.appendChild(el('div', { class: 'stack' },
+            el('div', { class: 'field' }, el('label', { class: 'field-label' }, 'الاسم'), input),
+            error,
+            el('div', { class: 'admin-modal-actions' },
+                save,
+                el('button', { class: 'btn btn-ghost', type: 'button', onclick: closeRename }, 'إلغاء'))
+        ));
+        $('#rename-modal').hidden = false;
+        input.focus();
+    }
+
+    function closeRename() { $('#rename-modal').hidden = true; }
+
+    // ---------------------------------------------------------------- init
+
+    async function switchKind(next) {
+        kind = next;
+        $$('#lookup-tabs button').forEach((b) => b.classList.toggle('active', b.dataset.kind === kind));
+        $('#lookup-city-wrap').hidden = kind !== 'districts';
+        $('#lookup-name').placeholder = KINDS[kind].placeholder;
+        if (kind === 'districts' && !cities.length) {
+            try { await loadCities(); } catch { /* shown by load() */ }
+        }
+        await load();
+    }
+
+    function init() {
+        if (!$('#lookup-table')) return;
+
+        $$('#lookup-tabs button').forEach((button) => {
+            button.addEventListener('click', () => switchKind(button.dataset.kind));
+        });
+        $('#lookup-add-btn').addEventListener('click', add);
+        $('#lookup-name').addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') { event.preventDefault(); add(); }
+        });
+
+        document.addEventListener('click', (event) => {
+            if (event.target.matches('[data-close-rename-modal]')) closeRename();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !$('#rename-modal').hidden) closeRename();
+        });
+
+        switchKind('cities');
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
     } else {
-      SanaiUi.toast(result.error.message, 'error'); // the typed name stays in the box
-      if (gone(result.error)) reload(kind);
+        init();
     }
-    input.focus();
-  });
-
-  // ---------- rename / toggle ----------
-  async function saveRename(row) {
-    var kind = row.getAttribute('data-kind');
-    var k = KINDS[kind];
-    var id = row.getAttribute('data-id');
-    var input = row.querySelector('.js-name-input');
-    var btn = row.querySelector('.js-save');
-    var name = input.value.trim();
-    if (!name) { SanaiUi.toast('اكتب الاسم أولاً.', 'error'); input.focus(); return; }
-    if (name === row.getAttribute('data-name')) { restoreRow(row); return; } // nothing changed
-
-    input.disabled = true;
-    var result = await SanaiUi.withButton(btn, 'جارٍ الحفظ…', function () { return SanaiApi.put(k.rename(id), { name: name }); });
-    if (result.ok) {
-      SanaiUi.toast('تم تعديل الاسم.');
-      await reload(kind);
-    } else {
-      SanaiUi.toast(result.error.message, 'error');
-      if (gone(result.error)) { reload(kind); return; }
-      if (input.isConnected) { input.disabled = false; input.focus(); } // keep editing so the name can be fixed
-    }
-  }
-
-  root.addEventListener('click', async function (e) {
-    var btn = e.target.closest('button');
-    if (!btn) return;
-    if (btn.classList.contains('js-retry')) {
-      var retryKind = btn.getAttribute('data-kind');
-      if (retryKind === 'cities') loadCityPicker(); else refresh(retryKind);
-      return;
-    }
-    var row = btn.closest('li.s3-lk__row');
-    if (!row) return;
-    var kind = row.getAttribute('data-kind');
-    var k = KINDS[kind];
-    var id = row.getAttribute('data-id');
-    SanaiUi.disarmOthers(root, btn);
-
-    if (btn.classList.contains('js-rename')) {
-      // only one row is edited at a time
-      Array.prototype.forEach.call(root.querySelectorAll('.js-name-input'), function (inp) {
-        var other = inp.closest('li.s3-lk__row');
-        if (other !== row) restoreRow(other);
-      });
-      row.innerHTML = '<input type="text" maxlength="100" class="js-name-input" aria-label="الاسم الجديد" value="' + esc(row.getAttribute('data-name')) + '" />' +
-        '<button type="button" class="s3-btn s3-btn--small js-save">حفظ</button>' +
-        '<button type="button" class="s3-btn s3-btn--ghost s3-btn--small js-cancel">إلغاء</button>';
-      var field = row.querySelector('input');
-      field.focus();
-      field.select();
-    } else if (btn.classList.contains('js-cancel')) {
-      restoreRow(row).querySelector('.js-rename').focus();
-    } else if (btn.classList.contains('js-save')) {
-      saveRename(row);
-    } else if (btn.classList.contains('js-toggle')) {
-      var willActivate = !row.getAttribute('data-active');
-      if (!willActivate && !SanaiUi.armed(btn, 'تأكيد التعطيل؟')) return; // deactivating asks for confirmation
-      var result = await SanaiUi.withButton(btn, 'جارٍ التنفيذ…', function () { return SanaiApi.post(k.active(id), { isActive: willActivate }); });
-      if (result.ok) {
-        SanaiUi.toast(willActivate ? 'تم التفعيل.' : 'تم التعطيل.');
-        await reload(kind);
-      } else {
-        SanaiUi.toast(result.error.message, 'error');
-        if (SanaiUi.isStale(result.error)) reload(kind); // the state changed under us (e.g. another admin)
-      }
-    }
-  });
-
-  // Enter saves the rename, Escape cancels it; Escape also clears an "add" box.
-  root.addEventListener('keydown', function (e) {
-    var input = e.target;
-    if (input.classList && input.classList.contains('js-name-input')) {
-      var row = input.closest('li.s3-lk__row');
-      if (e.key === 'Enter') { e.preventDefault(); saveRename(row); }
-      else if (e.key === 'Escape') { e.preventDefault(); restoreRow(row).querySelector('.js-rename').focus(); }
-    } else if (e.key === 'Escape' && input.closest && input.closest('form.lk-add')) {
-      input.value = '';
-    }
-  });
-
-  cityPicker.addEventListener('change', function () {
-    cityId = cityPicker.value;
-    districtForm.hidden = !cityId;
-    refresh('districts');
-  });
-
-  (async function init() {
-    ['cities', 'districts', 'professions'].forEach(function (kind) {
-      listEl(kind).innerHTML = '<li class="s3-empty">جارٍ التحميل…</li>';
-    });
-    try {
-      await loadCityPicker();
-      await refresh('professions');
-      await refresh('districts');
-    } catch (err) {
-      SanaiUi.showError('#lk-error', err);
-    }
-  })();
-})();
+})(window);

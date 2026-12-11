@@ -1,32 +1,140 @@
 @{
-    ViewData["Title"] = "الرئيسية";
-}
-@section Styles {
-    <link rel="stylesheet" href="~/css/pages.css" />
+    ViewData["Title"] = "ابحث عن صنايعي موثوق";
 }
 
-<section class="s3-hero">
-    <h1>صنايعي موثّق في منطقتك، بسعر تحدده بنفسك</h1>
-    <p>اختر مدينتك وحيّك والمهنة التي تحتاجها، وتصفّح الصنايعية الموثّقين حسب التقييم.</p>
+<section class="hero">
+    <div class="container">
+        <span class="hero-badge">
+            <span aria-hidden="true">&#10003;</span>
+            منظومة معتمدة لتوثيق الحرفيين بأسعار عادلة
+        </span>
+        <h1>ابحث عن صنايعي موثوق في منطقتك</h1>
+        <p class="hero-sub">
+            منصة تربطك بأفضل الفنيين والحرفيين المعتمدين في القاهرة، مع تقييمات ومراجعات شفافة وأسعار عادلة.
+        </p>
 
-    <form id="home-search" class="s3-search" action="~/workers" method="get" novalidate>
-        <div class="s3-field">
-            <label for="home-city">المدينة</label>
-            <select id="home-city" name="city" required></select>
+        <form class="search-card" id="home-search-form">
+            <div class="field">
+                <label for="home-city">المحافظة / المدينة</label>
+                <div class="select-wrap">
+                    <select id="home-city" name="city" class="select" data-lookup-city></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="home-district">الحي / المنطقة</label>
+                <div class="select-wrap">
+                    <select id="home-district" name="district" class="select" data-lookup-district disabled></select>
+                </div>
+            </div>
+            <div class="field">
+                <label for="home-profession">التخصص المطلوب</label>
+                <div class="select-wrap">
+                    <select id="home-profession" name="profession" class="select" data-lookup-profession></select>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary">بحث</button>
+
+            <div class="search-meta">
+                <span>أكثر بحثًا الآن:</span>
+                <button type="button" class="chip-link" data-quick="سباكة">سباكة</button>
+                <button type="button" class="chip-link" data-quick="كهرباء">كهرباء</button>
+                <button type="button" class="chip-link" data-quick="تكييف">تكييف</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<section class="page">
+    <div class="container">
+        <div class="section-head row-between">
+            <div>
+                <span class="eyebrow">المهارات المنزلية</span>
+                <h2 class="mb-0">أبرز التخصصات المنزلية</h2>
+            </div>
+            <a class="chip-link" asp-controller="Workers" asp-action="Index">عرض جميع الخدمات &larr;</a>
         </div>
-        <div class="s3-field">
-            <label for="home-district">الحي</label>
-            <select id="home-district" name="district" disabled></select>
+        <p class="muted">فنيون محترفون متاحون الآن لخدمتك. ابحث عن التخصص الذي تحتاجه لصيانة منزلك بكل سهولة.</p>
+
+        <div class="grid grid-4 profession-grid" id="profession-cards">
+            <!-- filled by home.js from the professions lookup -->
         </div>
-        <div class="s3-field">
-            <label for="home-profession">المهنة</label>
-            <select id="home-profession" name="profession"></select>
+    </div>
+</section>
+
+<section class="section-band">
+    <div class="container">
+        <div class="section-head text-center">
+            <span class="eyebrow">خطوات بسيطة ومضمونة</span>
+            <h2>كيف يعمل صنايعي</h2>
+            <p>منصة مصممة لتبسيط حياتك. انشر المشكلة، واقبل العرض الأنسب، واستمتع بتجربة صيانة موثوقة.</p>
         </div>
-        <button type="submit" class="s3-btn">ابحث</button>
-        <div id="home-error" class="s3-alert" hidden></div>
-    </form>
+
+        <div class="grid grid-3 steps-grid">
+            <article class="card step-card">
+                <span class="step-num">1</span>
+                <h3>انشر طلبك</h3>
+                <p class="muted">وضّح مشكلتك في دقيقة. اذكر الموقع، نوع التخصص، والوصف الذي تريده.</p>
+                <a class="step-link" asp-controller="Requests" asp-action="Create">اطلب الخدمة الآن &larr;</a>
+            </article>
+            <article class="card step-card">
+                <span class="step-num">2</span>
+                <h3>استلم عروض الأسعار</h3>
+                <p class="muted">يستلم الحرفيون طلبك، وتصلك عروض أسعار مفصلة من فنيين موثوقين في منطقتك.</p>
+                <a class="step-link" asp-controller="Account" asp-action="Register">ابدأ الآن مجانًا &larr;</a>
+            </article>
+            <article class="card step-card">
+                <span class="step-num">3</span>
+                <h3>اختر الحرفي المناسب</h3>
+                <p class="muted">قارن التقييمات والأسعار، واختر الفني الأنسب، وتواصل معه وأكمل الدفع بأمان.</p>
+                <a class="step-link" asp-controller="Workers" asp-action="Index">تعرف على الفنيين &larr;</a>
+            </article>
+        </div>
+
+        <div class="text-center mt-3">
+            <a class="btn btn-primary btn-lg" asp-controller="Requests" asp-action="Create">ابدأ طلبك الآن مجانًا &larr;</a>
+        </div>
+    </div>
+</section>
+
+<section class="page">
+    <div class="container">
+        <div class="trust-card card card-lg">
+            <div class="trust-visual">
+                <div class="trust-idcard">
+                    <div class="idcard-head">
+                        <span class="avatar avatar-lg">م</span>
+                        <div>
+                            <strong>محمود عبد الرحمن</strong>
+                            <small class="muted">فني سباكة ولحام، التجمع الخامس</small>
+                            <div class="small mint">متدرب ومصنف منذ 8/10/2024</div>
+                        </div>
+                    </div>
+                    <div class="idcard-row">
+                        <span class="chip">🛡️ شخصية موثقة</span>
+                        <span class="chip">💼 خبرة عملية</span>
+                    </div>
+                    <div class="idcard-stats">
+                        <div><strong>98%</strong><small class="muted">نسبة رضا العملاء</small></div>
+                        <div><strong>2400+</strong><small class="muted">مهمة منجزة بنجاح</small></div>
+                    </div>
+                </div>
+                <div class="trust-note panel-mint small">
+                    🛡️ نضمن أمان البيانات الشخصية وخصوصية حوارات الطلبات.
+                </div>
+            </div>
+            <div class="trust-copy">
+                <span class="pill pill-mint">نقدر نضمن لك الفني الأنسب</span>
+                <h2>كل الصنايعية موثقين ببطاقة الرقم القومي</h2>
+                <ul class="trust-list">
+                    <li><strong>فحص السجل الجنائي والهوية الوطنية</strong><span>نطلب صورة البطاقة الرقم القومي من كل صنايعي قبل أن يظهر على المنصة.</span></li>
+                    <li><strong>تقييمات حقيقية ١٠٠٪ ومعرفة طويلة</strong><span>تقييمات مبنية على الأعمال المنتهية من واقع أرقام المواعيد الحقيقية.</span></li>
+                    <li><strong>أسعار عادلة وشفافة دون مفاجآت</strong><span>تستطيع مقارنة أسعار الفنيين المخضرمين قبل الاختيار.</span></li>
+                </ul>
+            </div>
+        </div>
+    </div>
 </section>
 
 @section Scripts {
-    <script src="~/js/home-index.js"></script>
+    <script src="~/js/home.js" asp-append-version="true"></script>
 }

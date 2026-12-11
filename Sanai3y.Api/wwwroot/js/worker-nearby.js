@@ -1,72 +1,82 @@
-// Sanai3y.Api/wwwroot/js/worker-nearby.js
-// Open requests that match the worker's professions and districts: GET requests/nearby
-// (a plain list, not paged; only for workers that CanWork()).
-(function () {
-  'use strict';
+/*
+ * Sanai3y worker nearby requests.
+ * Loads GET /api/requests/nearby and lists the open requests that match the worker's
+ * professions and districts, each linking to the request details to submit a quote.
+ */
+(function (global) {
+    'use strict';
 
-  var esc = SanaiUi.escapeHtml;
+    const { $, el, clear, formatNumber, timeAgo, countdown, label, statusBadge, errorMessage } = global.SanaiUi;
 
-  // The request details page (/requests/{id}) exists since phase 4.
-  var LINK_TO_DETAILS = true;
-
-  var list = document.getElementById('nearby-list');
-  var notice = document.getElementById('nearby-notice');
-  var count = document.getElementById('nearby-count');
-
-  function num(n) { return new Intl.NumberFormat('ar-EG').format(n); }
-  function label(x) { return typeof x === 'string' ? x : (x && x.name) || ''; }
-  function shorten(text, max) {
-    text = String(text || '');
-    return text.length > max ? text.slice(0, max).trim() + '…' : text;
-  }
-
-  function renderCard(r) {
-    var profession = r.professionName || label(r.profession);
-    var district = r.districtName || label(r.district);
-    var title = [profession, district].filter(Boolean).join(' — ') || 'طلب جديد';
-
-    var meta = [];
-    if (r.createdAt) meta.push('<span>نُشر ' + esc(SanaiUi.formatDate(r.createdAt, true)) + '</span>');
-    if (r.expiresAt) meta.push('<span>ينتهي ' + esc(SanaiUi.formatDate(r.expiresAt)) + '</span>');
-    if (r.quotesCount !== undefined && r.quotesCount !== null) meta.push('<span>' + esc(num(r.quotesCount)) + ' عرض</span>');
-
-    var inner =
-      '<div class="s3-card__body">' +
-        '<h2 class="s3-card__title">' + esc(title) + '</h2>' +
-        (r.description ? '<div>' + esc(shorten(r.description, 160)) + '</div>' : '') +
-        (meta.length ? '<div class="s3-meta">' + meta.join('') + '</div>' : '') +
-      '</div>';
-
-    return LINK_TO_DETAILS
-      ? '<li><a class="s3-card" href="/requests/' + encodeURIComponent(r.id) + '">' + inner + '</a></li>'
-      : '<li><div class="s3-card">' + inner + '</div></li>';
-  }
-
-  async function init() {
-    try {
-      // The worker must be approved to see requests; explain it instead of showing an error.
-      var me = await SanaiApi.get('workers/me');
-      var state = SanaiUi.enumName('verification', me.verificationStatus) || 'NotSubmitted';
-      if (state !== 'Approved') {
-        notice.innerHTML = state === 'Pending'
-          ? 'حسابك قيد المراجعة. ستظهر لك الطلبات بعد موافقة المشرف.'
-          : 'لن تظهر لك الطلبات قبل توثيق حسابك. <a href="/worker/verification">أكمل التوثيق</a>';
-        notice.hidden = false;
-        return;
-      }
-
-      list.innerHTML = '<li class="s3-empty">جارٍ التحميل…</li>';
-      var data = await SanaiApi.get('requests/nearby');
-      var items = Array.isArray(data) ? data : (data && data.items) || [];
-      count.textContent = num(items.length) + ' طلب';
-      list.innerHTML = items.length
-        ? items.map(renderCard).join('')
-        : '<li class="s3-empty">لا توجد طلبات مطابقة الآن. سيصلك إشعار عند نشر طلب جديد في مهنتك وأحيائك. تأكد أن ملفك الشخصي يضم مهنتك وأحياءك.</li>';
-    } catch (err) {
-      list.innerHTML = '';
-      SanaiUi.showError('#nearby-error', err);
+    function professionIcon(name) {
+        const text = label(name);
+        if (text.indexOf('سباك') !== -1) return '🚰';
+        if (text.indexOf('كهرب') !== -1) return '💡';
+        if (text.indexOf('تكييف') !== -1) return '❄️';
+        if (text.indexOf('نجار') !== -1) return '🪚';
+        if (text.indexOf('دهان') !== -1) return '🖌️';
+        return '🛠️';
     }
-  }
 
-  init();
-})();
+    function requestCard(request) {
+        return el('article', { class: 'card request-card nearby-card' },
+            el('div', { class: 'req-main' },
+                el('span', { class: 'req-ico', 'aria-hidden': 'true' }, professionIcon(request.professionName)),
+                el('div', { class: 'req-body' },
+                    el('div', { class: 'req-meta' },
+                        el('span', { class: 'pill pill-muted tiny' }, label(request.professionName)),
+                        statusBadge(request.status)
+                    ),
+                    el('h3', { class: 'req-title' }, request.description),
+                    el('div', { class: 'req-loc muted small' }, `📍 ${label(request.districtName)}`),
+                    el('div', { class: 'req-foot' },
+                        el('span', { class: 'chip' }, `⏱️ متبقي ${countdown(request.expiresAt)}`),
+                        el('span', { class: 'chip' }, `💬 ${formatNumber(request.quotesCount)} عرض مقدم`),
+                        el('span', { class: 'muted tiny' }, `نُشر ${timeAgo(request.createdAt)}`)
+                    )
+                )
+            ),
+            el('a', { class: 'btn btn-primary btn-sm req-cta', href: `/requests/${request.id}` },
+                'عرض وتقديم عرض', el('span', { 'aria-hidden': 'true' }, '←'))
+        );
+    }
+
+    async function load() {
+        const errorBox = $('#nearby-error');
+        errorBox.hidden = true;
+        try {
+            const result = await global.SanaiApi.get('/api/requests/nearby?pageSize=24');
+            const items = Array.isArray(result) ? result : (result.items || []);
+            const list = $('#nearby-list');
+            clear(list);
+
+            if (!items.length) {
+                $('#nearby-empty').classList.remove('is-hidden');
+                return;
+            }
+            $('#nearby-empty').classList.add('is-hidden');
+            items.forEach((request) => list.appendChild(requestCard(request)));
+        } catch (error) {
+            const notice = $('#nearby-notice');
+            // A worker whose account is not approved cannot list requests.
+            if (/not approved/i.test(error.message)) {
+                notice.hidden = false;
+                notice.textContent = 'حسابك غير معتمد لتصفح الطلبات. أكمل توثيق حسابك أولًا.';
+                $('#nearby-empty').classList.add('is-hidden');
+                return;
+            }
+            errorBox.hidden = false;
+            errorBox.textContent = errorMessage(error);
+        }
+    }
+
+    function init() {
+        if ($('#nearby-list')) load();
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})(window);
