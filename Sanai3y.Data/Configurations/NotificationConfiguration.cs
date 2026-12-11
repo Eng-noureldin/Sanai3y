@@ -18,7 +18,7 @@ public class NotificationConfiguration : IEntityTypeConfiguration<Notification>
             .HasMaxLength(200)
             .IsRequired();
 
-        // ERD §5: index backing the bell unread count.
+        // Index backing the bell's unread count.
         builder.HasIndex(n => new { n.UserId, n.IsRead });
 
         builder.HasOne(n => n.User)

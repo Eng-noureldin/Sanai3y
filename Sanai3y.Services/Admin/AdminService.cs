@@ -30,7 +30,7 @@ public class AdminService : IAdminService
         _logger = logger;
     }
 
-    // ---------- Workers / verification ----------
+    // Workers / verification
 
     public async Task<PagedResult<AdminWorkerDto>> GetPendingWorkersAsync(int page, int pageSize)
     {
@@ -117,7 +117,7 @@ public class AdminService : IAdminService
         worker.RejectReason = null;
         await _db.SaveChangesAsync();
 
-        // AI Context rule 10: notify the worker after the state is committed.
+        // Notify the worker only after the state change is committed.
         await BestEffort.RunAsync(
             () => _notifications.NotifyAsync(
                 workerId,
@@ -155,7 +155,7 @@ public class AdminService : IAdminService
             ex => _logger.LogWarning(ex, "Failed to notify worker {WorkerId} of rejection.", workerId));
     }
 
-    // ---------- Users ----------
+    // Users
 
     public async Task<PagedResult<AdminUserDto>> GetUsersAsync(
         string? search,
@@ -234,7 +234,7 @@ public class AdminService : IAdminService
         await _db.SaveChangesAsync();
     }
 
-    // ---------- Reviews ----------
+    // Reviews
 
     public async Task<PagedResult<AdminReviewDto>> GetReviewsAsync(int page, int pageSize)
     {
@@ -286,12 +286,12 @@ public class AdminService : IAdminService
         review.IsHidden = true;
         await _db.SaveChangesAsync();
 
-        // AI Context rule 6: hiding a review recalculates the worker's rating.
+        // Hiding a review changes the worker's visible average, so recalculate it.
         await RatingCalculator.RecalculateAsync(_db, review.WorkerId);
         await _db.SaveChangesAsync();
     }
 
-    // ---------- Dashboard ----------
+    // Dashboard
 
     public async Task<AdminStatsDto> GetStatsAsync()
     {
@@ -316,7 +316,7 @@ public class AdminService : IAdminService
         };
     }
 
-    // ---------- Lookups (write side) ----------
+    // Lookups (write side)
 
     public async Task<IReadOnlyList<AdminLookupDto>> GetCitiesForAdminAsync()
     {

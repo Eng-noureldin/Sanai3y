@@ -1,11 +1,8 @@
-/*
- * Sanai3y session helper.
- * Keeps the signed-in user (token + basic profile) in localStorage and hides/shows
- * parts of the shell that depend on the role. The API remains the real guard.
- *
- * The token is a JWT; its payload carries the standard role claim, but the role is
- * also stored at login so the UI can render before any request is made.
- */
+// Sanai3y session helper.
+// Keeps the signed-in user (token + basic profile) in localStorage and hides/shows
+// parts of the shell that depend on the role. The API remains the real guard.
+// The token is a JWT; its payload carries the standard role claim, but the role is
+// also stored at login so the UI can render before any request is made.
 (function (global) {
     'use strict';
 

@@ -1,8 +1,6 @@
-/*
- * Sanai3y admin users.
- * Lists accounts from GET /api/admin/users with search and a role filter applied in the
- * browser, and blocks or unblocks a user through the matching admin endpoint.
- */
+// Sanai3y admin users.
+// Lists accounts from GET /api/admin/users with search and a role filter applied in the
+// browser, and blocks or unblocks a user through the matching admin endpoint.
 (function (global) {
     'use strict';
 
@@ -76,7 +74,7 @@
         $('#users-table').hidden = rows.length === 0;
     }
 
-    // ------------------------------------------------------------- block
+    // Block
 
     function openBlock(user) {
         $('#block-modal-title').textContent = `حظر ${user.fullName}`;
@@ -131,7 +129,7 @@
         }
     }
 
-    // -------------------------------------------------------------- load
+    // Load
 
     function paintPager(result) {
         const pager = $('#users-pager');

@@ -1,13 +1,10 @@
-/*
- * Sanai3y lookups.
- * Loads cities, districts (per city) and professions from the public lookup endpoints,
- * caches them for the page lifetime, and fills <select> elements from them.
- *
- *   await SanaiLookups.cities();                 // [{ id, name }, ...]
- *   await SanaiLookups.fillCities(selectEl);
- *   await SanaiLookups.fillDistricts(selectEl, cityId, { placeholder: 'كل المناطق' });
- *   await SanaiLookups.fillProfessions(selectEl);
- */
+// Sanai3y lookups.
+// Loads cities, districts (per city) and professions from the public lookup endpoints,
+// caches them for the page lifetime, and fills <select> elements from them.
+//   await SanaiLookups.cities();                 // [{ id, name }, ...]
+//   await SanaiLookups.fillCities(selectEl, selectedId, 'كل المحافظات');
+//   await SanaiLookups.fillDistricts(selectEl, cityId, selectedId, 'كل المناطق');
+//   await SanaiLookups.fillProfessions(selectEl, selectedId, 'كل التخصصات');
 (function (global) {
     'use strict';
 

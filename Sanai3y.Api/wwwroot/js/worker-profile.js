@@ -1,8 +1,6 @@
-/*
- * Sanai3y worker profile editor.
- * Loads GET /api/workers/me, fills the form, and saves through PUT /api/workers/me.
- * Professions are capped at 3 and districts must belong to the chosen city.
- */
+// Sanai3y worker profile editor.
+// Loads GET /api/workers/me, fills the form, and saves through PUT /api/workers/me.
+// Professions are capped at 3 and districts must belong to the chosen city.
 (function (global) {
     'use strict';
 

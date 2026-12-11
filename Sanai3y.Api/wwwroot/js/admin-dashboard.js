@@ -1,9 +1,7 @@
-/*
- * Sanai3y admin dashboard.
- * Loads GET /api/admin/stats and the first page of users, then fills the KPI cards,
- * the request-status breakdown and a short "latest users" list. Also refreshes the
- * pending-verification badge shown in the admin navigation.
- */
+// Sanai3y admin dashboard.
+// Loads GET /api/admin/stats and the first page of users, then fills the KPI cards,
+// the request-status breakdown and a short "latest users" list. Also refreshes the
+// pending-verification badge shown in the admin navigation.
 (function (global) {
     'use strict';
 

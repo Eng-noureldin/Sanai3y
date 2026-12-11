@@ -99,7 +99,7 @@ public class AuthService : IAuthService
         if (user == null)
             throw new BusinessException("Invalid email or password.");
 
-        // Rule 7: Blocked users cannot log in
+        // Blocked users cannot log in.
         if (user.IsBlocked)
             throw new BusinessException("This account has been suspended.");
 

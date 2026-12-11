@@ -1,8 +1,6 @@
-/*
- * Sanai3y admin reviews.
- * Lists every review (visible and hidden) from GET /api/admin/reviews and lets the admin
- * hide a review through POST /api/admin/reviews/{id}/hide. Hiding is one-way.
- */
+// Sanai3y admin reviews.
+// Lists every review (visible and hidden) from GET /api/admin/reviews and lets the admin
+// hide a review through POST /api/admin/reviews/{id}/hide. Hiding is one-way.
 (function (global) {
     'use strict';
 

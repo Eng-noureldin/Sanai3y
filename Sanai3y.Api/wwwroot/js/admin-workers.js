@@ -1,10 +1,8 @@
-/*
- * Sanai3y admin worker verification.
- * Lists pending workers from GET /api/admin/workers/pending, shows their uploaded ID
- * photo and selfie, then approves (POST .../approve) or rejects with a reason
- * (POST .../reject). Documents are fetched as authenticated blobs because the
- * endpoint requires the admin token.
- */
+// Sanai3y admin worker verification.
+// Lists pending workers from GET /api/admin/workers/pending, shows their uploaded ID
+// photo and selfie, then approves (POST .../approve) or rejects with a reason
+// (POST .../reject). Documents are fetched as authenticated blobs because the
+// endpoint requires the admin token.
 (function (global) {
     'use strict';
 
@@ -13,7 +11,7 @@
     let page = 1;
     const pageSize = 10;
 
-    // ---------------------------------------------------------- documents
+    // Documents
 
     async function loadDocument(workerId, type, img) {
         try {
@@ -48,7 +46,7 @@
         return wrap;
     }
 
-    // ------------------------------------------------------------ review
+    // Review
 
     function openReview(worker) {
         $('#worker-modal-title').textContent = `مراجعة وثائق: ${worker.fullName}`;
@@ -134,7 +132,7 @@
         });
     }
 
-    // -------------------------------------------------------------- list
+    // List
 
     function workerCard(worker) {
         return el('article', { class: 'card worker-review-card' },

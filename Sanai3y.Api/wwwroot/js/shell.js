@@ -1,8 +1,6 @@
-/*
- * Sanai3y shell.
- * Applies the signed-in state to the shared layout: shows the guest or user controls,
- * filters nav items by role, and handles the user dropdown and the mobile menu.
- */
+// Sanai3y shell.
+// Applies the signed-in state to the shared layout: shows the guest or user controls,
+// filters nav items by role, and handles the user dropdown and the mobile menu.
 (function (global) {
     'use strict';
 
@@ -61,7 +59,7 @@
         });
     }
 
-    // ------------------------------------------------------- dropdowns
+    // Dropdowns
 
     function closeDropdown() {
         const dropdown = $('#user-dropdown');
@@ -106,7 +104,7 @@
         }
     }
 
-    // ------------------------------------------------------ mobile nav
+    // Mobile nav
 
     function wireMobileNav() {
         const toggle = $('#nav-toggle');
@@ -119,7 +117,7 @@
         });
     }
 
-    // ------------------------------------------------------ admin badge
+    // Admin badge
 
     // Admins see a live count of workers waiting for verification in the admin nav.
     async function refreshAdminBadge() {

@@ -21,7 +21,7 @@ public class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.HasIndex(q => new { q.JobRequestId, q.WorkerId })
             .IsUnique();
 
-        // ERD §5 check constraints.
+        // Check constraints that back the quote rules.
         builder.ToTable(t =>
         {
             t.HasCheckConstraint("CK_Quotes_Price", "[Price] > 0");

@@ -8,8 +8,8 @@ using Xunit;
 namespace Sanai3y.Tests.Reviews;
 
 /// <summary>
-/// Proves AI Context rule 6: after a review is created the worker's AvgRating is the mean of
-/// visible reviews, rounded to one decimal.
+/// After a review is created, the worker's AvgRating is the mean of visible reviews,
+/// rounded to one decimal.
 /// </summary>
 [Collection(nameof(SqlServerCollection))]
 public class RatingRecalculationTests

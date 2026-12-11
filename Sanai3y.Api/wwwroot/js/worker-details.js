@@ -1,8 +1,6 @@
-/*
- * Sanai3y worker public profile.
- * Loads GET /api/workers/{id} and renders the identity block, bio, specialties,
- * service areas and the reviews the API already embeds.
- */
+// Sanai3y worker public profile.
+// Loads GET /api/workers/{id} and renders the identity block, bio, specialties,
+// service areas and the reviews the API already embeds.
 (function (global) {
     'use strict';
 

@@ -1,14 +1,10 @@
-/*
- * Sanai3y API helper.
- * One place for: base URL, the bearer token, JSON parsing, and a single error shape.
- *
- * Usage:
- *   const data = await SanaiApi.get('/api/requests/mine');
- *   await SanaiApi.post('/api/auth/login', { email, password });
- *
- * Errors thrown by this helper are ApiError instances with `status` and `message`,
- * already translated from both { "message": "..." } and ASP.NET ProblemDetails.
- */
+// Sanai3y API helper.
+// One place for: base URL, the bearer token, JSON parsing, and a single error shape.
+// Usage:
+//   const data = await SanaiApi.get('/api/requests/mine');
+//   await SanaiApi.post('/api/auth/login', { email, password });
+// Errors thrown by this helper are ApiError instances with `status` and `message`,
+// already translated from both { "message": "..." } and ASP.NET ProblemDetails.
 (function (global) {
     'use strict';
 

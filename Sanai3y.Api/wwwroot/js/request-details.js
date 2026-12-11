@@ -1,9 +1,7 @@
-/*
- * Sanai3y request details.
- * One page for two roles: the customer sees every quote and can accept, cancel,
- * complete and review; a worker sees their own quote and can submit, edit, withdraw
- * and chat. Both panels are driven by the same GET /api/requests/{id} response.
- */
+// Sanai3y request details.
+// One page for two roles: the customer sees every quote and can accept, cancel,
+// complete and review; a worker sees their own quote and can submit, edit, withdraw
+// and chat. Both panels are driven by the same GET /api/requests/{id} response.
 (function (global) {
     'use strict';
 
@@ -25,7 +23,7 @@
     function isCustomer() { return state.role === 'Customer'; }
     function isWorker() { return state.role === 'Worker'; }
 
-    // --------------------------------------------------------------- load
+    // Load
 
     async function load() {
         const user = global.SanaiSession.current();
@@ -47,7 +45,7 @@
         }
     }
 
-    // ------------------------------------------------------------- header
+    // Header
 
     function renderHeader(r) {
         clear($('#details-status')).appendChild(statusBadge(r.status));
@@ -128,7 +126,7 @@
         strip.hidden = !(r.photoUrls || []).length;
     }
 
-    // ------------------------------------------------------------- quotes
+    // Quotes
 
     function quoteCard(quote, r) {
         const quoteStatus = global.SanaiUi.normalizeStatus(quote.status, 'quote');
@@ -229,7 +227,7 @@
         visible.forEach((quote) => list.appendChild(quoteCard(quote, r)));
     }
 
-    // -------------------------------------------------------------- aside
+    // Aside
 
     function renderAside(r) {
         const aside = $('#details-aside');
@@ -351,7 +349,7 @@
         );
     }
 
-    // ----------------------------------------------------------- quote form
+    // Quote form
 
     function quoteForm(quote) {
         const price = el('input', { class: 'input', type: 'number', min: '1', step: '1', value: quote ? quote.price : '', placeholder: 'مثال: 350' });
@@ -396,7 +394,7 @@
         return form;
     }
 
-    // --------------------------------------------------------- actions
+    // Actions
 
     function openModal(title, bodyNode) {
         $('#modal-title').textContent = title;
@@ -593,7 +591,7 @@
         aside.appendChild(card);
     }
 
-    // -------------------------------------------------------------- render
+    // Render
 
     function render() {
         const r = state.request;

@@ -1,9 +1,7 @@
-/*
- * Sanai3y admin lookups.
- * One page for cities, districts and professions: list, add, rename and toggle the
- * active flag through the /api/admin/lookups endpoints. Districts always belong to
- * the selected city.
- */
+// Sanai3y admin lookups.
+// One page for cities, districts and professions: list, add, rename and toggle the
+// active flag through the /api/admin/lookups endpoints. Districts always belong to
+// the selected city.
 (function (global) {
     'use strict';
 
@@ -23,7 +21,7 @@
         return `/api/admin/lookups/${KINDS[kind].api}${path || ''}`;
     }
 
-    // ------------------------------------------------------------- render
+    // Render
 
     function row(item) {
         const tr = el('tr', { class: item.isActive ? null : 'is-muted' });
@@ -59,7 +57,7 @@
         $('#lookup-table').hidden = empty;
     }
 
-    // --------------------------------------------------------------- load
+    // Load
 
     async function loadCities() {
         cities = await global.SanaiApi.get('/api/admin/lookups/cities');
@@ -80,7 +78,7 @@
         }
     }
 
-    // -------------------------------------------------------------- write
+    // Write
 
     async function add() {
         const box = $('#lookups-error');
@@ -161,7 +159,7 @@
 
     function closeRename() { $('#rename-modal').hidden = true; }
 
-    // ---------------------------------------------------------------- init
+    // Init
 
     async function switchKind(next) {
         kind = next;

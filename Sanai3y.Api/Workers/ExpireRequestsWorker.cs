@@ -7,9 +7,9 @@ using Sanai3y.Services.Notifications;
 namespace Sanai3y.Api.Workers;
 
 /// <summary>
-/// Hourly sweep that moves Open requests past their ExpiresAt to Expired and notifies each customer
-/// (AI Context rule 10). Notifications are sent after the UPDATE commits, through INotificationService,
-/// so a push failure never undoes an expiry.
+/// Hourly sweep that moves Open requests past their ExpiresAt to Expired and notifies each customer.
+/// Notifications are sent after the UPDATE commits, through INotificationService, so a push failure
+/// never undoes an expiry.
 /// </summary>
 public class ExpireRequestsWorker : BackgroundService
 {

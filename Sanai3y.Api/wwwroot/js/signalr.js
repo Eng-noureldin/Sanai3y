@@ -1,14 +1,9 @@
-/*
- * Sanai3y real-time helper (SignalR).
- *
- * Requires the browser SignalR client to be loaded first, e.g.:
- *   <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8/dist/browser/signalr.min.js"></script>
- * or a libman copy under wwwroot/lib/signalr/signalr.min.js.
- *
- * If the client library is missing, this file does nothing (pages still work without live updates).
- *
- * The hub authenticates with ?access_token= (handled by Program.cs), so it works from the browser.
- */
+// Sanai3y real-time helper (SignalR).
+// Requires the browser SignalR client to be loaded first, e.g.:
+//   <script src="https://cdn.jsdelivr.net/npm/@@microsoft/signalr@8/dist/browser/signalr.min.js"></script>
+// or a libman copy under wwwroot/lib/signalr/signalr.min.js.
+// If the client library is missing, this file does nothing (pages still work without live updates).
+// The hub authenticates with ?access_token= (handled by Program.cs), so it works from the browser.
 (function (global) {
     'use strict';
 

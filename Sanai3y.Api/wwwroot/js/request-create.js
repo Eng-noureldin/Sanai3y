@@ -1,8 +1,6 @@
-/*
- * Sanai3y post-request form.
- * Validates the description length and photo limits client-side, then submits the
- * multipart payload to POST /api/requests and redirects to the new request page.
- */
+// Sanai3y post-request form.
+// Validates the description length and photo limits client-side, then submits the
+// multipart payload to POST /api/requests and redirects to the new request page.
 (function (global) {
     'use strict';
 

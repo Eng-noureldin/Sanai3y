@@ -66,7 +66,7 @@ builder.Services.AddCors(options =>
               .AllowAnyMethod());
 });
 
-// ASP.NET Core Identity (AUTH-07: min 8 chars + at least one digit)
+// Identity: passwords need at least 8 characters and one digit.
 builder.Services.AddIdentityCore<User>(options =>
 {
     options.Password.RequireDigit = true;
@@ -126,7 +126,7 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
                 return Task.CompletedTask;
             },
 
-            // AUTH-09: Reject requests from blocked users immediately
+            // A token can outlive a block, so check the user's status on every request.
             OnTokenValidated = async ctx =>
             {
                 var userId = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);

@@ -1,9 +1,7 @@
-/*
- * Sanai3y conversation page.
- * Loads GET /api/chats/{id}/messages for history, joins the conversation group on
- * /hubs/chat for live ReceiveMessage events, and sends through the hub while the
- * connection is up (falling back to a refresh if the hub is unavailable).
- */
+// Sanai3y conversation page.
+// Loads GET /api/chats/{id}/messages for history, joins the conversation group on
+// /hubs/chat for live ReceiveMessage events, and sends through the hub while the
+// connection is up (falling back to a refresh if the hub is unavailable).
 (function (global) {
     'use strict';
 
@@ -14,7 +12,7 @@
     let messages = [];
     let peerName = '';
 
-    // ------------------------------------------------------------ helpers
+    // Helpers
 
     function isMine(message) {
         return me && message.senderId === me.userId;
@@ -43,7 +41,7 @@
         $('#peer-role').textContent = me && me.role === 'Customer' ? 'حرفي معتمد على صنايعي' : 'عميل على صنايعي';
     }
 
-    // ------------------------------------------------------------- messages
+    // Messages
 
     function daySeparator(date) {
         return el('div', { class: 'chat-day' }, el('span', null, formatDateTime(date).split('،')[0] || timeAgo(date)));
@@ -113,7 +111,7 @@
         stream.scrollTop = stream.scrollHeight;
     }
 
-    // ------------------------------------------------------------- context
+    // Context
 
     async function paintRequestContext() {
         // Best-effort: try to show a request summary chip when the URL carries one.
@@ -141,7 +139,7 @@
         }
     }
 
-    // -------------------------------------------------------------- sending
+    // Sending
 
     async function send(text) {
         const body = (text || '').trim();
@@ -191,7 +189,7 @@
         input.style.height = Math.min(input.scrollHeight, 160) + 'px';
     }
 
-    // ---------------------------------------------------------------- load
+    // Load
 
     async function load() {
         try {

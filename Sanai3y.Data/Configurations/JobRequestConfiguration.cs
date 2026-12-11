@@ -15,7 +15,7 @@ public class JobRequestConfiguration : IEntityTypeConfiguration<JobRequest>
         builder.Property(r => r.CancelReason)
             .HasMaxLength(300);
 
-        // ERD §5: indexes backing "requests near me" and "my requests".
+        // Indexes backing "requests near me" and "my requests".
         builder.HasIndex(r => new { r.Status, r.ProfessionId, r.DistrictId });
         builder.HasIndex(r => r.CustomerId);
 

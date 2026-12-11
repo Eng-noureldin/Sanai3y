@@ -5,9 +5,9 @@ using Sanai3y.Data.Entities;
 namespace Sanai3y.Services.Reviews;
 
 /// <summary>
-/// Recalculates a worker's AvgRating (rounded to 1 decimal, per AI Context rule 6) and RatingCount
-/// from the worker's visible (non-hidden) reviews. Called after a review is created and after one is
-/// hidden, so both paths stay consistent.
+/// Recalculates a worker's AvgRating (rounded to 1 decimal) and RatingCount from the worker's
+/// visible (non-hidden) reviews. Called after a review is created and after one is hidden,
+/// so both paths stay consistent.
 /// </summary>
 public static class RatingCalculator
 {
