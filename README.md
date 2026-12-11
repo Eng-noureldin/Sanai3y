@@ -123,10 +123,30 @@ keys and check constraints.
 dotnet build Sanai3y.sln
 ```
 
+## Pages
+
+The Razor front end is served by the same app. Once it is running, the main pages
+are:
+
+| Page | Route | Who |
+|------|-------|-----|
+| Home | `/` | Everyone |
+| Worker directory | `/workers`, `/workers/{id}` | Everyone |
+| Login / register | `/account/login`, `/account/register` | Everyone |
+| Post a request | `/requests/create` | Customer |
+| My requests | `/requests/mine` | Customer |
+| Request details | `/requests/{id}` | Customer, Worker |
+| Worker profile / verification / nearby | `/worker/profile`, `/worker/verification`, `/worker/requests` | Worker |
+| Conversation | `/chats/{id}` | Customer, Worker |
+| Admin dashboard and tools | `/admin`, `/admin/workers`, `/admin/users`, `/admin/lookups`, `/admin/reviews` | Admin |
+
+Page controllers only pick a view; each page script in `Sanai3y.Api/wwwroot/js/`
+loads its data from the `/api/...` endpoints.
+
 ## Documentation
 
 - [Project Documentation](Documentation/Project%20Documentation.md) — overview,
-  architecture, domain model, rules and testing.
+  architecture, frontend, domain model, rules and testing.
 - [API Documentation](Documentation/API%20Documentation.md) — every endpoint, its
   authorization, models and status codes.
 

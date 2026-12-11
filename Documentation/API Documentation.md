@@ -11,6 +11,10 @@ requires, its request and response models, and the status codes it returns.
 - **Dates:** ISO-8601, UTC.
 - **Enums:** serialized as their integer values (for example
   `RequestStatus.Open = 1`).
+- **Pages are not API routes:** the same host also serves the Arabic MVC front end
+  at page routes such as `/workers`, `/requests/{id}` and `/admin`. Those return
+  HTML and are listed in the Project Documentation; only `/api/...` paths below
+  return JSON.
 
 ---
 
@@ -396,6 +400,7 @@ who has quoted, an admin, or a matching available worker may view it.
   "customerPhone": "01011112222",
   "workerName": "Ahmed Plumber",
   "acceptedWorkerPhone": "01112345678",
+  "hasReview": false,
   "quotes": [
     {
       "id": 5,
@@ -848,3 +853,9 @@ Sending to a conversation the user does not belong to raises a `HubException`
 `RequestDetailsDto.customerPhone` and `acceptedWorkerPhone` are `null` unless the
 request is Agreed or Completed and the caller is the customer or the accepted
 worker. Search results and public profiles never include phone numbers.
+
+### Reviews on the request page
+
+`RequestDetailsDto.hasReview` is `true` once the customer has rated the accepted
+worker. The details page uses it to show the rating form only on a completed
+request that has not been reviewed yet and to hide it afterwards.
