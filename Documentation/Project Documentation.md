@@ -165,6 +165,35 @@ read receipts and images in chat. See [§Future Work](#future-work).
 | **Error-handling middleware** | Turns `BusinessException` into `400 { "message": ... }` and any other exception into `500` with a generic message. |
 | **`ExpireRequestsWorker`** | A hosted `BackgroundService` that moves Open requests past their expiry to Expired and notifies each customer. |
 
+### Front end (MVC + page JavaScript)
+
+The front end is plain Razor views plus page scripts; there is no SPA, bundler or
+separate build step. Each page is served by a thin **page controller** that only
+selects a view, while the data comes from the JSON API with `fetch`.
+
+- **Page controllers** live next to the API controllers but use page routes and
+  `[Authorize]`: `HomeController` (`/`, `/home/error`), `AccountController`
+  (`/account/login`, `/account/register`, `/account/accessdenied`),
+  `PagesWorkersController` (`/workers`, `/workers/{id}`), `RequestsController`
+  (`/requests/create`, `/requests/mine`, `/requests/{id}`), `WorkerPagesController`
+  (`/worker/profile`, `/worker/verification`, `/worker/requests`),
+  `ChatsController` (`/chats/{id}`) and `AdminPagesController`
+  (`/admin`, `/admin/workers`, `/admin/users`, `/admin/lookups`, `/admin/reviews`).
+- **Shared scripts** load on every page from `_Layout.cshtml`: `api.js` (fetch
+  wrapper and bearer token), `session.js` (current user in `localStorage`),
+  `ui.js` (DOM helpers, Arabic date/number formatting, badges, toasts),
+  `lookups.js` (cached cities/districts/professions), `shell.js` (role-aware nav
+  and user menu), `notifications.js` and `signalr.js` (live updates).
+- **Page scripts** (`wwwroot/js/<page>.js`) are included per view through a
+  `@section Scripts` block and render the page from the API response.
+- **Access control on pages** mirrors the JWT into a path-wide cookie
+  (`sanai3y.auth`) at sign-in, so server-rendered pages can apply `[Authorize]`.
+  Unauthenticated page requests redirect to `/account/login?returnUrl=...` and
+  forbidden ones to `/account/accessdenied`; API and hub requests keep `401`/`403`.
+- **Error pages:** browser requests that miss a route (or fail) are redirected to
+  `/home/error?code=...`, which renders an Arabic message for 404/403/401/500.
+  API and hub responses are never redirected.
+
 ### Cross-cutting concerns
 
 - **Authentication:** ASP.NET Core Identity + JWT bearer tokens (one token, 24h).
@@ -336,14 +365,17 @@ service, and a vulnerable-package scan on every push and pull request to `main`.
 
 ### Manual smoke checks
 
-1. Register a worker, upload verification, and confirm the worker appears in the
-   admin pending queue.
-2. Approve the worker as an admin and confirm the worker receives a notification.
-3. As a customer, post a request; confirm matching workers are notified.
-4. Submit quotes as two workers; accept one and confirm the other is rejected and
-   the phones are revealed only to the two participants.
-5. Complete the job, leave a review, and confirm the worker's rating updates.
-6. Block a user and confirm their next request is refused.
+1. Register a worker at `/account/register?role=Worker`, upload verification at
+   `/worker/verification`, and confirm the worker appears on `/admin/workers`.
+2. Approve the worker as an admin and confirm the worker receives a bell
+   notification and can open `/worker/requests`.
+3. As a customer, post a request at `/requests/create`; confirm matching workers
+   see it in their nearby list and are notified.
+4. Submit quotes as two workers from `/requests/{id}`; accept one and confirm the
+   other is rejected and the phones are revealed only to the two participants.
+5. Complete the job, rate the worker from the review card on the request page, and
+   confirm the worker's rating updates and the card no longer appears.
+6. Block a user from `/admin/users` and confirm their next request is refused.
 
 ---
 
